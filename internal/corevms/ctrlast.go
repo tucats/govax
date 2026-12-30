@@ -25,8 +25,13 @@ import "github.com/tucats/govax/internal/sched"
 //   - CTRL/Y: every CTRL/Y AST is delivered. If there are none, the
 //     command interpreter interrupts the program.
 //
-// A channel's requests are cancelled by $CANCEL and $DASSGN on it (and
-// so by image rundown, which deassigns user-mode channels).
+// A channel's requests are cancelled by $DASSGN on it (and so by image
+// rundown, which deassigns user-mode channels). $CANCEL cancels only
+// some: on VMS 7.1, with a CTRL/C AST and a CTRL/Y AST enabled on a
+// channel, $CANCEL gave back one of the two ASTs they held and $DASSGN
+// the other (testdata/quo212, the case TT). govax takes the CTRL/C AST
+// as the one that $CANCEL cancels; which of the two it is on VMS is
+// unconfirmed.
 //
 // # How govax does it
 //
@@ -89,7 +94,7 @@ func (env *Environment) disarmAttentionASTs(match func(attentionAST) bool) {
 	env.attentionASTs = kept
 }
 
-// disarmChannel removes channel's requests: $CANCEL and $DASSGN.
+// disarmChannel removes channel's requests: $DASSGN's.
 func (env *Environment) disarmChannel(channel uint16) {
 	env.disarmAttentionASTs(func(a attentionAST) bool { return a.channel == channel })
 }

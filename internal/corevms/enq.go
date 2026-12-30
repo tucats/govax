@@ -86,8 +86,9 @@ func (r *enqRequest) Notify(ev lck.Event) {
 	case lck.EventDeadlock:
 		r.complete(ev.Lock, ssDeadlock)
 	case lck.EventBlocking:
+		// A blocking AST is charged nothing (lockquota.go).
 		if r.blkast != 0 {
-			r.env.queueAST(r.blkast, r.astprm, r.mode)
+			r.env.queueUnchargedAST(r.blkast, r.astprm, r.mode)
 			r.env.reportEvent(lockBoost)
 		}
 	}
@@ -197,8 +198,10 @@ func (env *Environment) enqueue(argv []uint32) (uint32, *enqRequest) {
 
 	// The quotas (lockquota.go): an AST asked for needs one left of
 	// ASTLM, and a new lock one of the job's ENQLM.
-	if (req.astadr != 0 || req.blkast != 0) && env.remainingASTs() == 0 {
-		return ssExQuota, nil
+	if req.astadr != 0 {
+		if st := env.chargeAST("SYS$ENQ"); st != 0 {
+			return st, nil
+		}
 	}
 
 	if flags&lckConvert == 0 && env.remainingLocks() == 0 {

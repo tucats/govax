@@ -52,6 +52,11 @@ type timerRequest struct {
 
 	wake   bool   // a $SCHDWK wakeup rather than a $SETIMR timer
 	repeat uint64 // $SCHDWK reptim, in ticks; 0 for a one-shot
+
+	// requester is the process that asked for a wakeup, which may not be
+	// the one to be awakened: the entry is charged to its AST limit
+	// until the wakeup happens or $CANWAK cancels it (quotause.go).
+	requester *Environment
 }
 
 // timerCPUTime is $SETIMR's flags bit 0: the time is CPU time rather than
@@ -160,6 +165,13 @@ func serviceSysSetimr(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	*word &^= 1 << bit
+
+	// A request with an AST needs one left of the AST limit.
+	if astadr != 0 {
+		if st := env.chargeAST("SYS$SETIMR"); st != 0 {
+			return st, nil
+		}
+	}
 
 	if delta := int64(expiry); delta < 0 {
 		expiry = env.Clock() + uint64(-delta)

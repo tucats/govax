@@ -398,6 +398,12 @@ func mbxSetMode(env *Environment, req *ioRequest) (ioStatus, uint32) {
 			continue
 		}
 
+		// An attention AST needs one left of the AST limit, which it
+		// holds until it is delivered or cancelled.
+		if st := env.chargeAST("SYS$QIO"); st != 0 {
+			return ioStatus{}, st
+		}
+
 		*k.list = append(*k.list, attentionRequest{channel: req.channel, owner: env, ast: req.p[0], param: req.p[1], mode: mode})
 
 		if k.due {

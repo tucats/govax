@@ -854,8 +854,10 @@ func serviceSysUpdsec(env *Environment, argv []uint32) (uint32, error) {
 		return fail(st)
 	}
 
-	if astadr != 0 && env.remainingASTs() == 0 {
-		return fail(ssExQuota)
+	if astadr != 0 {
+		if st := env.chargeAST("SYS$UPDSEC"); st != 0 {
+			return fail(st)
+		}
 	}
 
 	pages := r.pages()

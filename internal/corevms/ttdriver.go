@@ -993,6 +993,18 @@ func charsFrom(c iodev.TerminalChars, data []byte) iodev.TerminalChars {
 // replacing any this channel enabled before (ctrlast.go).
 func (env *Environment) ttAttentionAST(req *ioRequest, key byte) (ioStatus, uint32) {
 	mode := max(req.p[2]&3, uint32(env.callerMode()))
+
+	// An AST enabled needs one left of the AST limit, which it holds
+	// until it is delivered or cancelled. A request that replaces the
+	// channel's own gives that one's back first.
+	if req.p[0] != 0 {
+		env.disarmAttentionASTs(func(a attentionAST) bool { return a.key == key && a.channel == req.channel.Number })
+
+		if st := env.chargeAST("SYS$QIO"); st != 0 {
+			return ioStatus{}, st
+		}
+	}
+
 	env.armAttentionAST(key, req.channel, req.p[0], req.p[1], mode)
 
 	return ioStatus{status: ssNormal}, 0

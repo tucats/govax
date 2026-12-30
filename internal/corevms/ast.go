@@ -242,6 +242,12 @@ func (env *Environment) queueSystemAST(routine, param, mode uint32) {
 	p.ast.queue = append(p.ast.queue, astRequest{routine: routine, param: param, mode: mode & 3})
 }
 
+// queueUnchargedAST adds an AST that a program asked for and that VMS
+// doesn't charge to the AST limit: a lock's blocking AST (lockquota.go).
+func (env *Environment) queueUnchargedAST(routine, param, mode uint32) {
+	env.queueSystemAST(routine, param, mode)
+}
+
 // QueueCLIAST queues the command interpreter's AST to routine, a
 // supervisor-mode AST (see "The command interpreter's AST" above): how
 // DCL interrupts an image its process runs when the terminal's Ctrl/Y is
@@ -590,16 +596,22 @@ func serviceSysClrast(env *Environment, _ []uint32) (uint32, error) {
 //
 // It queues an AST for routine astadr with parameter astprm, in acmode
 // maximized with the caller's mode — so a program can queue an AST for
-// its own mode or a less privileged one. It always succeeds: as the
-// manual says, astadr isn't checked, and a bad one faults when the AST
-// is delivered. An AST for the caller's own mode is typically delivered
-// right after the call returns, before the next instruction.
+// its own mode or a less privileged one. As the manual says, astadr
+// isn't checked, and a bad one faults when the AST is delivered. An AST
+// for the caller's own mode is typically delivered right after the call
+// returns, before the next instruction.
 //
-// Not implemented: the ASTLM quota (SS$_EXQUOTA); SS$_INSFMEM can't
-// happen.
+// The AST is charged to the process's AST limit until it is delivered,
+// and a process with none left gets SS$_EXQUOTA (quotacharge.go): a
+// program that declares ASTs while they are disabled stops at its
+// ASTLM. SS$_INSFMEM can't happen.
 func serviceSysDclast(env *Environment, argv []uint32) (uint32, error) {
 	astadr, astprm := optArg(argv, 0), optArg(argv, 1)
 	mode := max(optArg(argv, 2)&3, uint32(env.callerMode()))
+
+	if st := env.chargeAST("SYS$DCLAST"); st != 0 {
+		return st, nil
+	}
 
 	env.queueAST(astadr, astprm, mode)
 

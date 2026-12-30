@@ -1285,6 +1285,13 @@ func serviceSysGetqui(env *Environment, argv []uint32) (uint32, error) {
 
 	*flags &^= 1 << bit
 
+	// A request with an AST needs one left of the AST limit.
+	if astadr != 0 {
+		if st := env.chargeAST("SYS$GETQUI"); st != 0 {
+			return st, nil
+		}
+	}
+
 	if iosb != 0 && !env.storeQuad(iosb, 0) {
 		return ssAccVio, nil
 	}

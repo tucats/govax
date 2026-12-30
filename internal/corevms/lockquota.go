@@ -18,8 +18,11 @@ import (
 //   - ASTLM, the AST limit: a request asking for a completion or a
 //     blocking AST when the process has none left is SS$_EXQUOTA
 //     (unconfirmed: SS$_EXASTLM is the other candidate). A request's
-//     completion AST counts against the quota until it's delivered
-//     (remainingASTs).
+//     completion AST counts against the limit until it is delivered
+//     (pendingLockASTs). A blocking AST counts for nothing: on VMS 7.1
+//     a lock granted with one left JPI$_ASTCNT where it was
+//     (testdata/quo212, the case LK), so a request with a blocking AST
+//     alone isn't checked, and the AST is queued uncharged.
 //
 // JPI$_ENQCNT is what's left of ENQLM, JPI$_ASTCNT of ASTLM.
 
@@ -53,7 +56,7 @@ func (env *Environment) remainingLocks() uint32 {
 }
 
 // pendingLockASTs is how many of the process's lock requests still have
-// a completion AST to deliver: each counts against its AST quota.
+// a completion AST to deliver: each counts against its AST limit.
 func (env *Environment) pendingLockASTs() uint32 {
 	if env.Locks == nil {
 		return 0

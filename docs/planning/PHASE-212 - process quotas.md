@@ -309,7 +309,7 @@ extended.
 2. **The probe written** (done 2026-12-29). `testdata/quo212`: the program, the
    procedures, the script, the `.probe`, the README. It runs at govax in multitest
    (`TestQuo212Runs`), so the author's run needs no fixing up.
-3. **ASTLM.** `chargeAST` in each service of the table; the statuses;
+3. **ASTLM** (done 2026-12-29). `chargeAST` in each service of the table; the statuses;
    `$SCHDWK`'s entries; attention and out-of-band ASTs; the system's
    ASTs uncharged (gaps 3, 4, 9 as the manual has it).
 4. **TQELM.** `$SETIMR`, `$CANTIM`, temporary common event flag
@@ -501,7 +501,37 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     the probe used; subtask 8 looks at `fit184`'s capture for the form
     that does.
 
+- **Subtask 3** done: ASTLM charged and refused.
+  - `corevms/quotacharge.go`: the registry `quotaCharges` (service,
+    quota, status when out) and `chargeAST(service)`, which asks
+    `remainingASTs` and returns the row's status. Thirteen rows:
+    `$DCLAST`, `$SETIMR`, `$SCHDWK`, `$QIO` (an `astadr`, and the
+    terminal's and a mailbox's attention ASTs), `$ENQ`, `$GETLKI`,
+    `$UPDSEC`, `$BRKTHRU` (SS$_EXQUOTA); `$GETDVI`, `$GETJPI`,
+    `$GETSYI`, `$GETQUI`, `$SNDJBC` (SS$_EXASTLM). `$DCLAST`'s,
+    `$SETIMR`'s, `$SCHDWK`'s, and `$GETJPI`'s statuses are the probe's;
+    the rest are the manual's.
+  - `TestQuotaChargesRegistry` holds the table and the code to each
+    other: it reads the package's sources for the checks, and calls
+    each service with no AST left and with one.
+  - Counted now, beside subtask 1's: a mailbox's attention ASTs
+    (`mailboxAttentionASTs`) and scheduled wakeups, charged to the
+    process that asked (`timerRequest.requester`, `scheduledWakeups`).
+  - By the probe: a lock's blocking AST is queued uncharged and a
+    request with a blocking AST alone isn't checked
+    (`queueUnchargedAST`); `$CANCEL` on a terminal channel cancels the
+    Ctrl/C ASTs and leaves the Ctrl/Y ASTs to `$DASSGN` (which of the
+    two VMS keeps is unconfirmed: the probe shows only that one of the
+    two charges came back).
+  - `$DCLAST` no longer "always succeeds": with ASTs disabled it stops
+    at ASTLM (gap 4, `TestDclastStopsAtTheLimit`).
+  - Not charged, to list among the differences: a terminal's
+    out-of-band AST (govax's driver accepts the request and delivers
+    none); a SYNCHRONIZE_JOB request's AST while the job runs; RMS's
+    asynchronous completion ASTs and LIB$SPAWN's are charged while
+    queued and never refused.
+
 ## Where things stand
 
-Subtasks 1 and 2 of 11 done, and the probe run at VMS. Next: subtask
-3, ASTLM, with the probe's answers.
+Subtasks 1 to 3 of 11 done, and the probe run at VMS. Next: subtask 4,
+TQELM (`$SCHDWK` charges an entry too, by the probe).

@@ -355,6 +355,14 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 		return reject(st)
 	}
 
+	// A request with an AST needs one left of the AST limit. The request
+	// holds it until it completes, and its AST until it is delivered.
+	if astadr != 0 {
+		if st := env.chargeAST("SYS$QIO"); st != 0 {
+			return reject(st)
+		}
+	}
+
 	// Step 5: perform it.
 	done, rejected := perform(env, req)
 
@@ -529,8 +537,8 @@ func (env *Environment) PendingIO() int { return len(env.pendingIO) }
 // with SS$_CANCEL in its IOSB, its event flag set and its AST queued
 // (cancelIO). It checks the channel with $QIO's rules (SS$_IVCHAN for 0,
 // SS$_NOPRIV if it isn't assigned or was assigned from a more privileged
-// mode), and also cancels the channel's CTRL/C and CTRL/Y ASTs
-// (ctrlast.go).
+// mode), and also cancels the channel's CTRL/C ASTs (ctrlast.go). Its
+// CTRL/Y ASTs stay until the channel is deassigned.
 func serviceSysCancel(env *Environment, argv []uint32) (uint32, error) {
 	number := optArg(argv, 0) & 0xFFFF
 	if number == 0 {
@@ -543,7 +551,7 @@ func serviceSysCancel(env *Environment, argv []uint32) (uint32, error) {
 	}
 
 	env.cancelIO(c)
-	env.disarmChannel(c.Number)
+	env.disarmAttentionASTs(func(a attentionAST) bool { return a.channel == c.Number && a.key == AttentionCtrlC })
 
 	return ssNormal, nil
 }

@@ -80,8 +80,12 @@ func left(limit, used uint32) uint32 {
 //   - the $SETIMR timers that queue one when they expire;
 //   - the lock requests whose completion AST is still to come;
 //   - the pending $QIO requests that queue one when they complete;
-//   - the Ctrl/C and Ctrl/Y ASTs enabled on a terminal channel, each
-//     charged until it is delivered or cancelled (section 7.5).
+//   - the Ctrl/C and Ctrl/Y ASTs enabled on a terminal channel, and the
+//     attention ASTs enabled on a mailbox channel, each charged until
+//     it is delivered or cancelled (section 7.5);
+//   - the wakeups that the process scheduled, for itself or for another
+//     process, each charged until it happens or is cancelled (section
+//     11.4.2).
 func (env *Environment) outstandingASTs() uint32 {
 	n := uint32(0)
 
@@ -105,6 +109,61 @@ func (env *Environment) outstandingASTs() uint32 {
 
 	n += env.pendingLockASTs()
 	n += uint32(len(env.attentionASTs))
+	n += env.mailboxAttentionASTs()
+	n += env.scheduledWakeups()
+
+	return n
+}
+
+// mailboxAttentionASTs is how many attention ASTs the process has
+// enabled on its mailbox channels (IO$_SETMODE with IO$M_READATTN,
+// IO$M_WRTATTN, or IO$M_MB_ROOM_NOTIFY) that are still to be delivered.
+func (env *Environment) mailboxAttentionASTs() uint32 {
+	if env.Mailboxes == nil {
+		return 0
+	}
+
+	n := uint32(0)
+
+	for _, c := range env.channels {
+		if c == nil || c.Device == nil {
+			continue
+		}
+
+		m, ok := env.Mailboxes.For(c.Device)
+		if !ok {
+			continue
+		}
+
+		for _, list := range [][]attentionRequest{m.readAttention, m.writeAttention, m.roomAttention} {
+			for _, a := range list {
+				if a.channel == c {
+					n++
+				}
+			}
+		}
+	}
+
+	return n
+}
+
+// scheduledWakeups is how many wakeups ($SCHDWK) the process has asked
+// for that are still in a timer queue, its own or another process's.
+func (env *Environment) scheduledWakeups() uint32 {
+	targets := []*Environment{env}
+	if env.System != nil {
+		targets = env.Processes()
+	}
+
+	n := uint32(0)
+
+	for _, p := range targets {
+		for _, t := range p.timers {
+			if t.wake && t.requester == env {
+				n++
+			}
+		}
+	}
 
 	return n
 }

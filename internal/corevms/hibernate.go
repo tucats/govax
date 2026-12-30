@@ -103,8 +103,11 @@ const minWakeRepeat = vmsdef.TicksPerSecond / 100 // 10ms
 // whose first repetition would already be in the past. daytim of 0, or
 // either time unreadable, is SS$_ACCVIO.
 //
-// Not implemented: the ASTLM quota (SS$_EXQUOTA); the timer queue
-// entry comes from Go's heap, so SS$_INSFMEM can't happen.
+// The wakeup's timer queue entry is charged to the AST limit of the
+// calling process, though it has no AST, until the wakeup happens or
+// $CANWAK cancels it; a caller with none left gets SS$_EXQUOTA
+// (quotacharge.go). The entry comes from Go's heap, so SS$_INSFMEM
+// can't happen.
 func serviceSysSchdwk(env *Environment, argv []uint32) (uint32, error) {
 	daytim, reptim := optArg(argv, 2), optArg(argv, 3)
 
@@ -154,10 +157,17 @@ func serviceSysSchdwk(env *Environment, argv []uint32) (uint32, error) {
 		}
 	}
 
+	// The wakeup's timer queue entry is charged to the AST limit of the
+	// process that asks for it, not of the one to be awakened.
+	if st := env.chargeAST("SYS$SCHDWK"); st != 0 {
+		return st, nil
+	}
+
 	target.timers = append(target.timers, &timerRequest{
-		expiry: expiry,
-		wake:   true,
-		repeat: repeat,
+		expiry:    expiry,
+		wake:      true,
+		repeat:    repeat,
+		requester: env,
 	})
 
 	return ssNormal, nil
@@ -195,7 +205,7 @@ func (env *Environment) ScheduleWakeup(target *Environment, expiry, repeat uint6
 		repeat = max(repeat, minWakeRepeat)
 	}
 
-	target.timers = append(target.timers, &timerRequest{expiry: expiry, wake: true, repeat: repeat})
+	target.timers = append(target.timers, &timerRequest{expiry: expiry, wake: true, repeat: repeat, requester: env})
 
 	return ssNormal
 }
