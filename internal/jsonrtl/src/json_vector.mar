@@ -1,0 +1,161 @@
+	.TITLE	JSON_VECTOR - the transfer vector of JSONRTL
+	.IDENT	/V1.0/
+;
+; JSONRTL.EXE is a library of routines that read JSON, the text format
+; that programs on other systems exchange data in. A program gives
+; JSON$PARSE a text, and then asks about what the text holds, one item at
+; a time: what type an item is, what its value is, what the elements of an
+; array or the members of an object are. The library checks that the text
+; is JSON and nothing more. Whether the document says what the program
+; needs is for the program to find out by asking.
+;
+; The library is a shareable image: a program links against it and does
+; not carry a copy of its routines. It is written in VAX MACRO-32, and it
+; calls only what VMS itself has (the general run-time library LIBRTL and
+; RMS), so it is also an example of how such a library is written.
+;
+; The modules
+; -----------
+;
+;	JSONMAC		the macros that define the library's names
+;	JSON_VECTOR	this module: the transfer vector
+;	JSON_PARSE	JSON$PARSE: the parser
+;	JSON_TEXT	strings and numbers, for the parser
+;	JSON_QUERY	the routines that read an item, and JSON$FREE
+;	JSON_FILE	JSON$PARSE_FILE: a text file read and parsed
+;
+; The transfer vector
+; -------------------
+;
+; A program that is linked against a shareable image refers to each
+; routine by the image's name and the routine's offset in the image. If
+; those offsets were the routines themselves, they would change whenever
+; a routine grew, and every program linked before the change would call
+; the wrong code. So the image starts with a transfer vector: one small
+; entry for each routine, at an offset that never changes, which jumps to
+; the routine wherever it is. LINK puts this module first, in a cluster
+; of its own (JSONRTL.OPT), so the vector is at the start of the image.
+;
+; Each entry is 8 bytes:
+;
+;	.TRANSFER name	tells LINK that name is a universal symbol, one
+;			that programs linking against the image may use,
+;			whose value is this entry's address (no bytes);
+;	.MASK name	the routine's entry mask (2 bytes): CALLS and CALLG
+;			read the register save mask at the address they are
+;			given, so the entry needs the routine's own;
+;	JMP L^name+2	a jump past the routine's own mask to its first
+;			instruction (6 bytes).
+;
+; Never move an entry or put one between two others. A new routine's
+; entry goes at the end, and the minor number of GSMATCH in JSONRTL.OPT
+; goes up by 1 with it, so that a program that needs the new routine does
+; not run with an older library.
+;
+; Reading these sources
+; ---------------------
+;
+; Names. JSON$name is a routine in this vector, which programs call.
+; JSON$$name is global but private: one module's subroutine that another
+; module calls. It has no entry here and programs cannot reach it.
+; JSON$K_name is a constant and JSON$_name a condition value, both from
+; the macro $JSONDEF. JSN$ and JSD$ names are offsets in the library's
+; own blocks, from $JSNDEF (JSONMAC.MAR describes the blocks). A label
+; like 10$ is local: it means something only between two ordinary labels.
+;
+; Sections. .PSECT starts a program section, and LINK gathers each
+; section's pieces from every module into one place in the image:
+;
+;	$$JSON_VECTOR	this vector, first in the image;
+;	$JSON_CODE	the instructions, read-only and shared by every
+;			process that uses the library;
+;	$JSON_PDATA	constant data, read-only and shared.
+;
+; The library has no writable data of its own. Everything that it
+; remembers is in memory that it allocates for one document. So any
+; number of documents can be open at once, and a routine can be called
+; from an AST while another is running.
+;
+; PIC (position-independent code) means that the image works wherever it
+; is put in memory. The code never stores an address in its constant
+; data. It reaches its data relative to the PC, and it builds any
+; descriptor that needs an address on the stack.
+;
+; Calls. A program calls each routine with CALLS or CALLG. In a routine,
+; (AP) is the number of arguments, a byte; 4(AP) is the first argument,
+; 8(AP) the second, and so on. Nearly every argument is passed by
+; reference: 4(AP) holds the address of the caller's variable, and @4(AP)
+; is the variable. A string is passed by descriptor: the argument is the
+; address of a quadword that holds the string's length, type, class, and
+; address. LIB$ANALYZE_SDESC reads a descriptor of any class, and
+; LIB$SCOPY_R_DX writes a string through one.
+;
+; An optional argument can be left out in two ways. The caller can pass
+; fewer arguments, or can pass 0 in the argument's place, which is what
+; FORTRAN and PL/I pass for an empty argument. A routine tests both: the
+; count at (AP), then the argument for 0.
+;
+; A routine returns a condition value in R0 and never signals. Its low
+; bit is set for success. By the VMS calling standard a routine may
+; change R0 and R1, and must return R2 to R11 as they were: the mask on
+; the .ENTRY line names the ones that the routine changes, and CALLS
+; saves them. A subroutine reached by BSBW or JSB has no frame of its
+; own. It shares its caller's registers, and the comment at its head says
+; which registers it reads and which it changes.
+;
+; The entries
+; -----------
+;
+; Each entry's comment gives its offset in the image.
+;
+	.PSECT	$$JSON_VECTOR,EXE,NOWRT,PIC,SHR,GBL,PAGE
+
+	.TRANSFER JSON$PARSE		; 0: parse a text (JSON_PARSE)
+	.MASK	JSON$PARSE
+	JMP	L^JSON$PARSE+2
+
+	.TRANSFER JSON$FREE		; 8: release a document (JSON_QUERY)
+	.MASK	JSON$FREE
+	JMP	L^JSON$FREE+2
+
+	.TRANSFER JSON$TYPE		; 16: an item's type
+	.MASK	JSON$TYPE
+	JMP	L^JSON$TYPE+2
+
+	.TRANSFER JSON$INTEGER		; 24: an integer's value
+	.MASK	JSON$INTEGER
+	JMP	L^JSON$INTEGER+2
+
+	.TRANSFER JSON$STRING		; 32: a string's bytes, or a number's text
+	.MASK	JSON$STRING
+	JMP	L^JSON$STRING+2
+
+	.TRANSFER JSON$BOOLEAN		; 40: true or false
+	.MASK	JSON$BOOLEAN
+	JMP	L^JSON$BOOLEAN+2
+
+	.TRANSFER JSON$ELEMENT		; 48: an array's element by index
+	.MASK	JSON$ELEMENT
+	JMP	L^JSON$ELEMENT+2
+
+	.TRANSFER JSON$MEMBER		; 56: an object's member by key
+	.MASK	JSON$MEMBER
+	JMP	L^JSON$MEMBER+2
+
+	.TRANSFER JSON$COUNT		; 64: how many elements or members
+	.MASK	JSON$COUNT
+	JMP	L^JSON$COUNT+2
+
+	.TRANSFER JSON$KEY		; 72: a member's key by index
+	.MASK	JSON$KEY
+	JMP	L^JSON$KEY+2
+
+	.TRANSFER JSON$REAL		; 80: a number's value, D_floating
+	.MASK	JSON$REAL
+	JMP	L^JSON$REAL+2
+
+	.TRANSFER JSON$PARSE_FILE	; 88: parse a text file (JSON_FILE)
+	.MASK	JSON$PARSE_FILE
+	JMP	L^JSON$PARSE_FILE+2
+
+	.END

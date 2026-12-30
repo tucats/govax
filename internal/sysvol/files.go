@@ -11,6 +11,7 @@ import (
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/fcalc"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/jsonrtl"
 	"github.com/tucats/govax/internal/mountcmd"
 	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/plirtl"
@@ -215,6 +216,7 @@ func Files() []File {
 		{Directory: SysLib, Name: "FTNRTL.EXE", Format: Binary, read: ftnrtlFile(ftnrtl.ImageFile)},
 		{Directory: SysLib, Name: plirtl.Name + ".EXE", Format: Binary, read: plirtlFile(plirtl.ImageFile)},
 		{Directory: SysLib, Name: dclshr.Name + ".EXE", Format: Binary, read: dclshrFile(dclshr.ImageFile)},
+		{Directory: SysLib, Name: jsonrtl.Name + ".EXE", Format: Binary, read: jsonrtlFile(jsonrtl.ImageFile)},
 		// The definition modules' libraries, committed (internal/sysdeflib).
 		{Directory: SysLib, Name: "FORSYSDEF.TLB", Format: Binary, read: sysdefFile(sysdeflib.FortranFile)},
 		// PL/I's modules, named so that a copy of VMS's PLISYSDEF.TLB put
@@ -509,6 +511,11 @@ func dclshrExampleFiles() []string {
 
 	return append(names, dclshr.OptionsFile, dclshr.TypeOptions, dclshr.ProcedureFile,
 		dclshr.MyTypeFile, dclshr.ReadmeFile)
+}
+
+// jsonrtlFile returns a reader of one of the files of internal/jsonrtl.
+func jsonrtlFile(name string) func() ([]byte, error) {
+	return func() ([]byte, error) { return fs.ReadFile(jsonrtl.Files, name) }
 }
 
 // ftnrtlFile returns a reader of one of internal/ftnrtl's files.

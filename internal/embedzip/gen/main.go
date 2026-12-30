@@ -12,6 +12,7 @@ import (
 	"github.com/tucats/govax/internal/embedzip"
 	"github.com/tucats/govax/internal/fcalc"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/jsonrtl"
 	"github.com/tucats/govax/internal/mountcmd"
 	"github.com/tucats/govax/internal/pcalc"
 	"github.com/tucats/govax/internal/plirtl"
@@ -36,6 +37,7 @@ var targets = []target{
 	{"internal/dclshr", dclshr.Files},
 	{"internal/fcalc", fcalc.Files},
 	{"internal/ftnrtl", ftnrtl.Files},
+	{"internal/jsonrtl", jsonrtl.Files},
 	{"internal/mountcmd", mountcmd.Files},
 	{"internal/pcalc", pcalc.Files},
 	{"internal/plirtl", plirtl.Files},

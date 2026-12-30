@@ -37,6 +37,7 @@ var DefinitionFamilies = map[string][]string{
 	"$FORDEF":    {"FOR$"},
 	"$HFSDEF":    {"HFS$", "HFI$"}, // govax's own: HFSRTL's (GovaxDefinitions)
 	"$IODEF":     {"IO$"},
+	"$JSONDEF":   {"JSON$"}, // govax's own: JSONRTL's (GovaxDefinitions)
 	"$JBCMSGDEF": {"JBC$_"},
 	"$JPIDEF":    {"JPI$"},
 	"$LCKDEF":    {"LCK$"},

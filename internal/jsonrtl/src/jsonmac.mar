@@ -1,0 +1,116 @@
+	.TITLE	JSONMAC - the macros of JSONRTL, the JSON library
+	.IDENT	/V1.0/
+;
+; The modules of JSONRTL.EXE share the two macros in this file. A macro
+; here only defines symbols: it makes no code and no storage. Build the
+; file into a macro library, and name the library after each module that
+; uses it:
+;
+;	$ LIBRARY/CREATE/MACRO JSONMAC JSONMAC
+;	$ MACRO JSON_PARSE+JSONMAC/LIBRARY
+;
+; BUILDJSONRTL.COM does this.
+;
+;	$JSONDEF	the library's public names: the type codes that
+;			JSON$TYPE returns and the condition values that the
+;			routines return. A program that calls the library
+;			uses these names too.
+;	$JSNDEF		the library's private names: the layout of the blocks
+;			that hold a parsed document. No program may rely on
+;			them. An item is an opaque handle to its caller.
+;
+; On govax the system macro library has a $JSONDEF of its own, with the
+; same values, for the programs that call the library. MACRO searches the
+; library named on the command line first, so the modules of JSONRTL get
+; the macro in this file.
+;
+
+;
+; $JSONDEF - the public names
+;
+; The type codes. JSON$TYPE stores one of them.
+;
+; The condition values. A VMS condition value is a longword: bits 0 to 2
+; are the severity (1 success, 0 warning, 2 error), bits 3 to 14 the
+; number of the message, bit 15 says that the message belongs to the
+; facility alone, and bits 16 to 27 are the facility. JSON's facility
+; number is ^XFF9. Bit 27 of a condition value is set for a facility that
+; is not DIGITAL's, so no VMS condition has one of these values.
+;
+; The routines also return VMS's own conditions where VMS has one that
+; fits: SS$_NORMAL, LIB$_STRTRU, LIB$_INSVIRMEM, LIB$_WRONUMARG,
+; LIB$_INVSTRDES, and the RMS conditions for a file.
+;
+	.MACRO	$JSONDEF
+JSON$K_INVALID	= 0			; not an item: a bad or stale handle
+JSON$K_INTEGER	= 1			; a number that is a 32-bit integer
+JSON$K_STRING	= 2			; a string
+JSON$K_BOOLEAN	= 3			; true or false
+JSON$K_ARRAY	= 4			; an array
+JSON$K_OBJECT	= 5			; an object
+JSON$K_NULL	= 6			; null
+JSON$K_REAL	= 7			; any other number
+
+JSON$_FACILITY	= ^XFF9			; the facility number
+JSON$_SYNTAX	= ^X0FF9800A		; E: text is not valid JSON
+JSON$_INVITEM	= ^X0FF98012		; E: invalid JSON item
+JSON$_WRONGTYPE	= ^X0FF9801A		; E: item is not of the requested type
+JSON$_BADINDEX	= ^X0FF98022		; E: index is outside the array or object
+JSON$_NOMEMBER	= ^X0FF98028		; W: object has no member with that key
+JSON$_NUMRANGE	= ^X0FF98032		; E: number is outside the range of the type
+	.ENDM	$JSONDEF
+
+;
+; $JSNDEF - the private layout of a parsed document
+;
+; JSON$PARSE keeps everything that it makes for one document in a zone of
+; virtual memory of the document's own (LIB$CREATE_VM_ZONE), so that
+; JSON$FREE gives it all back by deleting the zone.
+;
+; The first block in the zone is the document's header (JSD$):
+;
+;	JSD$L_CHECK	the header's own address XOR JSD$K_MAGIC. JSON$FREE
+;			clears it, and then no item of the document passes
+;			the test of a handle.
+;	JSD$L_ZONE	the zone's identifier, for LIB$GET_VM and
+;			LIB$DELETE_VM_ZONE
+;	JSD$L_ROOT	the document's root item, the one JSON$PARSE returns
+;
+; Every value in the text is an item, a block of JSN$K_SIZE bytes (JSN$).
+; An item's handle is the address of its block.
+;
+;	JSN$L_CHECK	the block's own address XOR JSN$K_MAGIC, which is how
+;			a routine knows that a handle is an item's and not
+;			some other number
+;	JSN$B_TYPE	the type code, JSON$K_...
+;	JSN$L_DOC	the address of the document's header
+;	JSN$L_VALUE	an integer's value; 1 or 0 for true or false
+;	JSN$L_LENGTH	a string: its length in bytes. A number: the length of
+;			its text. An array: the count of its elements. An
+;			object: the count of its members.
+;	JSN$L_DATA	a string or a number: the address of the bytes. An
+;			array: the address of a vector of its elements' items,
+;			a longword each. An object: the address of a vector of
+;			pairs of longwords, a member's key (a string item)
+;			and then its value. 0 if the length is 0.
+;	JSN$L_LINK	used only while the text is parsed (JSON_PARSE)
+;
+	.MACRO	$JSNDEF
+JSD$L_CHECK	= 0
+JSD$L_ZONE	= 4
+JSD$L_ROOT	= 8
+JSD$K_SIZE	= 16
+JSD$K_MAGIC	= ^X44534A47		; "GJSD"
+
+JSN$L_CHECK	= 0
+JSN$B_TYPE	= 4
+JSN$L_DOC	= 8
+JSN$L_VALUE	= 12
+JSN$L_LENGTH	= 16
+JSN$L_DATA	= 20
+JSN$L_LINK	= 24
+JSN$K_SIZE	= 32
+JSN$K_MAGIC	= ^X4E534A47		; "GJSN"
+	.ENDM	$JSNDEF
+
+	.END

@@ -5,6 +5,7 @@ import (
 
 	"github.com/tucats/govax/internal/dclshr"
 	"github.com/tucats/govax/internal/ftnrtl"
+	"github.com/tucats/govax/internal/jsonrtl"
 	"github.com/tucats/govax/internal/plirtl"
 	"github.com/tucats/govax/internal/rtlimage"
 )
@@ -30,6 +31,7 @@ var Images = []Image{
 	{Name: ftnrtl.Name, Prefix: "FTN$", Bytes: func() []byte { data, _ := ftnrtl.Image(ftnrtl.Name); return data }},
 	{Name: plirtl.Name, Prefix: "PLIG$", Bytes: func() []byte { data, _ := plirtl.Image(plirtl.Name); return data }},
 	{Name: dclshr.Name, Prefix: "DCL$", Bytes: func() []byte { data, _ := dclshr.Image(dclshr.Name); return data }},
+	{Name: jsonrtl.Name, Prefix: jsonrtl.Prefix, Bytes: func() []byte { data, _ := jsonrtl.Image(jsonrtl.Name); return data }},
 }
 
 // Find returns the contents of the built-in image name (in any case), and

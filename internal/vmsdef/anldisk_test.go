@@ -13,6 +13,7 @@ func TestGovaxFacilitiesDistinct(t *testing.T) {
 	facilities := map[string]int{
 		"GOVAX":    GovaxFacility,
 		"HFS":      HFSFacility,
+		"JSON":     JSONFacility,
 		"FORT":     FORTFacility,
 		"PLIG":     PLIGFacility,
 		"ANALDISK": AnaldiskFacility,

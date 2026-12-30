@@ -1,0 +1,493 @@
+	.TITLE	JSON_QUERY - the routines that read a parsed item
+	.IDENT	/V1.0/
+;
+; JSON$PARSE turns a text into items (JSON_PARSE). The routines here read
+; them: an item's type, a scalar's value, the elements of an array, the
+; members of an object. JSON$FREE gives a whole document back.
+;
+; An item is a block of memory that JSONMAC.MAR's $JSNDEF lays out, and a
+; handle is the block's address. A program holds a handle in a longword
+; and passes that longword by reference. The items of a document are
+; never changed once JSON$PARSE has returned, so these routines only
+; read, and a handle stays good until its document is freed.
+;
+; Every routine first tests its handle (JSON$$CHECK_ITEM), and returns
+; JSON$_INVITEM for a number that is not an item's address. A program
+; that passes a wrong handle gets a status, not an access violation.
+;
+; The conventions are in JSON_VECTOR.MAR's "Reading these sources".
+;
+	$DSCDEF				; a descriptor's fields and codes
+	$SSDEF				; SS$_NORMAL
+	$JSONDEF			; the library's public names
+	$JSNDEF				; an item's layout
+
+	.PSECT	$JSON_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; JSON$$CHECK_ITEM - is this number an item's handle?
+;
+;	R1	the handle, as the caller gave it
+;
+; Returns SS$_NORMAL in R0 if R1 is the address of an item of a document
+; that has not been freed, and JSON$_INVITEM if not. R1 is unchanged, and
+; so is every other register. Reached by BSBW or JSB.
+;
+; Four tests, in an order that never touches memory that might not be
+; there:
+;
+;  1. The handle is not 0, and is a multiple of 4, as every block that
+;     LIB$GET_VM returns is.
+;  2. The block can be read. PROBER tests that without a fault: it sets
+;     the Z condition code when the bytes cannot be read from the mode
+;     that the caller runs in.
+;  3. The block's first longword is the block's own address XOR
+;     JSN$K_MAGIC. Memory that merely looks like an item (a copy of one,
+;     or some other data) does not have its own address in it.
+;  4. The item's document passes the same two tests with JSD$K_MAGIC.
+;     JSON$FREE clears a header's check before it deletes the zone, so
+;     that the items of a freed document fail here for as long as their
+;     memory happens to stay in place.
+;
+; No test can catch every stale handle. Once a document is freed its
+; memory may be used again for anything, and a program must not use the
+; handles that it had into it.
+;
+JSON$$CHECK_ITEM::
+	TSTL	R1			; 0 is never a handle
+	BEQL	90$
+	BITL	#3,R1			; nor is an odd address
+	BNEQ	90$
+	PROBER	#0,#JSN$K_SIZE,(R1)	; can the block be read?
+	BEQL	90$
+	XORL3	#JSN$K_MAGIC,R1,R0	; what its check must be
+	CMPL	R0,JSN$L_CHECK(R1)
+	BNEQ	90$
+	MOVL	JSN$L_DOC(R1),R0	; its document's header
+	BEQL	90$
+	PROBER	#0,#JSD$K_SIZE,(R0)
+	BEQL	90$
+	PUSHL	R0
+	XORL2	#JSD$K_MAGIC,(SP)	; what the header's check must be
+	CMPL	(SP)+,JSD$L_CHECK(R0)
+	BNEQ	90$
+	MOVL	#SS$_NORMAL,R0
+	RSB
+90$:	MOVL	#JSON$_INVITEM,R0
+	RSB
+
+;
+; status = JSON$FREE(item)
+;
+;	item	the root item of a document, the one that JSON$PARSE
+;		returned (a longword, by reference). Set to 0.
+;
+; Releases a document: every item in it, and all their strings. Only the
+; root item will do, since freeing a document through one of its elements
+; would be a mistake more often than an intention. Any other item is
+; JSON$_INVITEM.
+;
+; Everything of the document is in its zone, so deleting the zone is the
+; whole of the work. The zone's identifier is copied out of the header
+; first: the header is in the zone too.
+;
+	.ENTRY	JSON$FREE,^M<R2>
+	CMPB	(AP),#1			; one argument at least
+	BLSSU	80$
+	MOVL	@4(AP),R1		; the handle
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	MOVL	JSN$L_DOC(R1),R2	; the document's header
+	CMPL	JSD$L_ROOT(R2),R1	; is this its root?
+	BNEQ	70$
+	PUSHL	JSD$L_ZONE(R2)		; the zone's identifier, on the stack
+	CLRL	JSD$L_CHECK(R2)		; no item of the document is good now
+	PUSHAL	(SP)			; the identifier, by reference
+	CALLS	#1,G^LIB$DELETE_VM_ZONE
+	BLBC	R0,90$
+	CLRL	@4(AP)			; the caller's handle is no handle now
+90$:	RET
+70$:	MOVL	#JSON$_INVITEM,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$TYPE(item, type)
+;
+;	item	any item (a longword, by reference)
+;	type	receives the type code, JSON$K_... (a longword, by reference)
+;
+; The one routine that is meant to be given a doubtful handle: for a
+; number that is not an item, it stores JSON$K_INVALID and returns
+; JSON$_INVITEM.
+;
+	.ENTRY	JSON$TYPE,^M<>
+	CMPB	(AP),#2
+	BLSSU	80$
+	CLRL	@8(AP)			; JSON$K_INVALID, until the handle passes
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	MOVZBL	JSN$B_TYPE(R1),@8(AP)
+90$:	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$INTEGER(item, value)
+;
+;	item	an integer item
+;	value	receives its value (a longword, by reference)
+;
+; JSON$_WRONGTYPE for any other item, a real number among them: a number
+; with a fraction or an exponent, or one too large for a longword, is
+; JSON$K_REAL, and JSON$REAL or JSON$STRING reads it.
+;
+	.ENTRY	JSON$INTEGER,^M<>
+	CMPB	(AP),#2
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_INTEGER
+	BNEQ	70$
+	MOVL	JSN$L_VALUE(R1),@8(AP)
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$BOOLEAN(item, value)
+;
+;	item	a boolean item
+;	value	receives 1 for true and 0 for false (a longword, by
+;		reference). A FORTRAN LOGICAL variable tests its low bit,
+;		so it takes the value as it is.
+;
+	.ENTRY	JSON$BOOLEAN,^M<>
+	CMPB	(AP),#2
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_BOOLEAN
+	BNEQ	70$
+	MOVL	JSN$L_VALUE(R1),@8(AP)
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$REAL(item, value)
+;
+;	item	a real or an integer item
+;	value	receives the number, D_floating (a quadword, by reference):
+;		FORTRAN's REAL*8, PL/I's FLOAT BINARY(53)
+;
+; An integer is converted by an instruction. A real number is kept as the
+; characters that were written, and OTS$CVT_T_D converts them now: the
+; parser accepts every number that JSON allows, and only here is one too
+; large for the type (JSON$_NUMRANGE).
+;
+; OTS$CVT_T_D takes the text by descriptor. The descriptor is built on
+; the stack, since position-independent code keeps no address in its
+; constant data: the address first, then a longword of the length (the
+; low word), the type, and the class.
+;
+	.ENTRY	JSON$REAL,^M<R2>
+	CMPB	(AP),#2
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_INTEGER
+	BNEQ	10$
+	CVTLD	JSN$L_VALUE(R1),@8(AP)	; an integer: R0 is still SS$_NORMAL
+	RET
+10$:	CMPB	JSN$B_TYPE(R1),#JSON$K_REAL
+	BNEQ	70$
+	CMPL	JSN$L_LENGTH(R1),#65535	; more text than a descriptor describes
+	BGTRU	60$
+	PUSHL	JSN$L_DATA(R1)		; DSC$A_POINTER
+	ADDL3	#<<DSC$K_CLASS_S@24>!<DSC$K_DTYPE_T@16>>,-
+		JSN$L_LENGTH(R1),-(SP)	; DSC$W_LENGTH, DSC$B_DTYPE, DSC$B_CLASS
+	MOVL	SP,R2			; the descriptor's address
+	PUSHL	8(AP)			; where the value goes
+	PUSHL	R2
+	CALLS	#2,G^OTS$CVT_T_D
+	BLBS	R0,90$
+60$:	MOVL	#JSON$_NUMRANGE,R0
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$STRING(item, value [, len])
+;
+;	item	a string item, or a number
+;	value	receives the bytes (a string, by descriptor)
+;	len	receives the length of the whole string (a longword, by
+;		reference); optional
+;
+; For a string, the bytes are the characters between the quotes with the
+; escapes decoded. For a number, they are the characters of the number as
+; the text had them, which lets a program convert a number that fits
+; neither a longword nor D_floating in a way of its own.
+;
+; The result is written as LIB$SCOPY_R_DX writes any string: a
+; fixed-length string is filled with blanks, a varying string has its
+; length set, and a dynamic string is allocated. A string that does not
+; fit is truncated, and the status is LIB$_STRTRU, which is a success
+; status: test for it by value. len is the length before truncation, so
+; it tells a FORTRAN program how much of a blank-filled result is the
+; string, and tells any program how large a result would hold it all.
+;
+	.ENTRY	JSON$STRING,^M<R2,R3,R4,R5>
+	CMPB	(AP),#2
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_STRING
+	BEQL	10$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_INTEGER
+	BEQL	10$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_REAL
+	BNEQ	70$
+10$:	MOVL	8(AP),R4		; the result's descriptor
+	CLRL	R5			; len's address, or 0 if there is none
+	CMPB	(AP),#3
+	BLSSU	20$
+	MOVL	12(AP),R5
+20$:	BSBW	COPY_OUT
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; COPY_OUT - give a caller the bytes of a string item
+;
+;	R1	the item: a string or a number
+;	R4	the address of the descriptor to write through
+;	R5	the address of a longword for the whole length, or 0
+;
+; Returns the status in R0. Changes R0 to R3. JSON$STRING and JSON$KEY
+; share it.
+;
+; LIB$SCOPY_R_DX takes the length as a word by reference and the address
+; of the bytes. A word holds at most 65,535, which is also the most that
+; any descriptor describes, so a longer string (one from JSON$PARSE_FILE)
+; is copied up to that, and is always truncated.
+;
+COPY_OUT:
+	MOVL	JSN$L_LENGTH(R1),R2	; R2 = the whole length
+	TSTL	R5
+	BEQL	10$
+	MOVL	R2,(R5)
+10$:	MOVL	JSN$L_DATA(R1),R3	; R3 = the bytes
+	BNEQ	20$
+	MOVL	R1,R3			; an empty string has none: any address
+20$:	MOVL	R2,R0
+	CMPL	R0,#65535
+	BLEQU	30$
+	MOVL	#65535,R0
+30$:	PUSHL	R0			; the length to copy, whose low word is read
+	PUSHL	R4			; the destination's descriptor
+	PUSHL	R3			; the source's address
+	PUSHAL	8(SP)			; the length, by reference
+	CALLS	#3,G^LIB$SCOPY_R_DX
+	CMPL	(SP)+,R2		; was all of it offered?
+	BEQL	40$
+	BLBC	R0,40$
+	MOVL	#LIB$_STRTRU,R0		; no: truncated, whatever the copy said
+40$:	RSB
+
+;
+; status = JSON$COUNT(item, count)
+;
+;	item	an array or an object
+;	count	receives the number of elements or members (a longword, by
+;		reference)
+;
+; An object's count is of the members as they were written, so a key that
+; was written twice is counted twice.
+;
+	.ENTRY	JSON$COUNT,^M<>
+	CMPB	(AP),#2
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_ARRAY
+	BEQL	10$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_OBJECT
+	BNEQ	70$
+10$:	MOVL	JSN$L_LENGTH(R1),@8(AP)
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$ELEMENT(item, index, element)
+;
+;	item	an array or an object
+;	index	which element, from 1 (a longword, by reference)
+;	element	receives the element's item (a longword, by reference); 0
+;		if the routine fails
+;
+; For an array, the element at the index. For an object, the value of the
+; member at the index, in the order that the members were written, so
+; that JSON$COUNT, JSON$KEY, and JSON$ELEMENT visit every member of an
+; object whose keys the program does not know.
+;
+; The new handle is to an item of the same document. It needs no release
+; of its own, and it is good until the document is freed.
+;
+; An array's vector has a longword for each element. An object's has two
+; for each member, the key and then the value, so the value of member n
+; (from 0) is longword 2n + 1.
+;
+	.ENTRY	JSON$ELEMENT,^M<R2>
+	CMPB	(AP),#3
+	BLSSU	80$
+	CLRL	@12(AP)			; no element, until there is one
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_ARRAY
+	BEQL	10$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_OBJECT
+	BNEQ	70$
+10$:	MOVL	@8(AP),R2		; the index, from 1
+	BLEQ	60$
+	CMPL	R2,JSN$L_LENGTH(R1)
+	BGTRU	60$
+	DECL	R2			; from 0
+	CMPB	JSN$B_TYPE(R1),#JSON$K_ARRAY
+	BEQL	20$
+	ADDL2	R2,R2			; an object: 2n + 1
+	INCL	R2
+20$:	MOVL	JSN$L_DATA(R1),R1	; the vector
+	MOVL	(R1)[R2],@12(AP)
+90$:	RET
+60$:	MOVL	#JSON$_BADINDEX,R0
+	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$KEY(item, index, key [, len])
+;
+;	item	an object
+;	index	which member, from 1 (a longword, by reference)
+;	key	receives the member's key (a string, by descriptor)
+;	len	receives the length of the whole key (a longword, by
+;		reference); optional
+;
+; The key is written as JSON$STRING writes a string, LIB$_STRTRU and all.
+;
+	.ENTRY	JSON$KEY,^M<R2,R3,R4,R5>
+	CMPB	(AP),#3
+	BLSSU	80$
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_OBJECT
+	BNEQ	70$
+	MOVL	@8(AP),R2		; the index, from 1
+	BLEQ	60$
+	CMPL	R2,JSN$L_LENGTH(R1)
+	BGTRU	60$
+	DECL	R2			; from 0
+	ADDL2	R2,R2			; member n's key is longword 2n
+	MOVL	JSN$L_DATA(R1),R1	; the vector of pairs
+	MOVL	(R1)[R2],R1		; the key, a string item
+	MOVL	12(AP),R4		; the result's descriptor
+	CLRL	R5
+	CMPB	(AP),#4
+	BLSSU	20$
+	MOVL	16(AP),R5
+20$:	BSBW	COPY_OUT
+90$:	RET
+60$:	MOVL	#JSON$_BADINDEX,R0
+	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+;
+; status = JSON$MEMBER(item, key, element)
+;
+;	item	an object
+;	key	the key of the member that is wanted (a string, by
+;		descriptor)
+;	element	receives the item of the member's value (a longword, by
+;		reference); 0 if the routine fails
+;
+; A key matches byte for byte: case matters, and so does a blank at the
+; end, so a FORTRAN program passes a constant or a substring of the right
+; length. If the object has no such member, the status is JSON$_NOMEMBER,
+; a warning.
+;
+; JSON allows a text to give one key twice. The member is then the last
+; one written, so the search starts at the end of the vector and goes
+; back.
+;
+; LIB$ANALYZE_SDESC reads the key's length (a word) and address from a
+; descriptor of any class. They are returned in two longwords made for
+; them on the stack; the length's high word is cleared first.
+;
+	.ENTRY	JSON$MEMBER,^M<R2,R3,R4,R5,R6,R7,R8>
+	CMPB	(AP),#3
+	BLSSU	80$
+	CLRL	@12(AP)			; no member, until one is found
+	MOVL	@4(AP),R1
+	BSBW	JSON$$CHECK_ITEM
+	BLBC	R0,90$
+	CMPB	JSN$B_TYPE(R1),#JSON$K_OBJECT
+	BNEQ	70$
+	MOVL	R1,R6			; R6 = the object
+	CLRQ	-(SP)			; (SP) the length, 4(SP) the address
+	PUSHAL	4(SP)			; the address's place
+	PUSHAL	4(SP)			; the length's place
+	PUSHL	8(AP)			; the key's descriptor
+	CALLS	#3,G^LIB$ANALYZE_SDESC
+	BLBC	R0,90$			; not a string's descriptor
+	MOVL	(SP)+,R7		; R7 = the key's length
+	MOVL	(SP)+,R8		; R8 = its address
+	MOVL	JSN$L_LENGTH(R6),R4	; R4 = the members still to try
+	BEQL	50$
+	MOVL	JSN$L_DATA(R6),R5
+	MOVAQ	(R5)[R4],R5		; R5 = past the last pair
+10$:	SUBL2	#8,R5			; the pair before
+	MOVL	(R5),R1			; its key's item
+	CMPL	JSN$L_LENGTH(R1),R7	; the same length?
+	BNEQ	20$
+	CMPC3	R7,@JSN$L_DATA(R1),(R8)	; and the same bytes? (R0 to R3 change)
+	BEQL	30$
+20$:	SOBGTR	R4,10$
+50$:	MOVL	#JSON$_NOMEMBER,R0
+	RET
+30$:	MOVL	4(R5),@12(AP)		; the value's item
+	MOVL	#SS$_NORMAL,R0
+90$:	RET
+70$:	MOVL	#JSON$_WRONGTYPE,R0
+	RET
+80$:	MOVL	#LIB$_WRONUMARG,R0
+	RET
+
+	.END

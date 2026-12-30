@@ -1,9 +1,8 @@
 # Phase 213 — JSONRTL, a JSON library in MACRO-32
 
-**Status:** planned 2026-12-30, at the author's request. Nothing is
-built yet. The plan waits for the author's answers to "Questions for
-the author's review" below: questions 1 to 3 change the interface, so
-subtask 2 does not start before them.
+**Status:** planned 2026-12-30, at the author's request. The author
+accepted every recommendation of the plan's questions the same day
+("The author's answers" below) and said to run from subtask to subtask.
 
 ## Goal
 
@@ -450,6 +449,7 @@ seconds.
    (SYS$SHARE only), and `embedzip/gen`. `JSON$TYPE` and `JSON$FREE`
    alone, and every other entry returning `JSON$_INVITEM`. A MACRO
    program links against the library with no options file and runs.
+   *(done 2026-12-30)*
 3. **The parser, scalars.** `JSON$PARSE` for numbers, strings, `true`,
    `false`, and `null`, with the zone and the handle check.
    `JSON$INTEGER`, `JSON$BOOLEAN`, `JSON$STRING`, `JSON$REAL`.
@@ -521,6 +521,27 @@ seconds.
 9. **How to proceed.** Subtask to subtask with a commit for each,
    stopping at the hands-on check, as in the last phases?
 
+## The author's answers (2026-12-30)
+
+"Accept all your recommendations and run subtask to subtask."
+
+1. Longwords for the type, the boolean, the count, and the length.
+2. The first element is 1.
+3. `null` is a type, real numbers are a type, and `JSON$REAL` returns
+   D_floating.
+4. `JSON$PARSE_FILE` is in, as subtask 6.
+5. `\uXXXX` becomes UTF-8.
+6. `JSON$FREE`, `JSON$COUNT`, `JSON$KEY`, and the `position` argument
+   stay, under those names.
+7. The sources keep to what VMS 7.1 has. Building the library and the
+   MACRO sample on the simh VAX is an item of the author's hands-on
+   check.
+8. Question 8 had no recommendation. No HELP topic in this phase:
+   README.TXT in the examples directory is what a user at the DCL
+   prompt reads. A HELP topic is a follow-up if the author wants one.
+9. Subtask to subtask, a commit for each, stopping at the hands-on
+   check.
+
 ## Progress log
 
 ### 2026-12-30
@@ -540,7 +561,45 @@ Nothing was built. Found along the way:
 - Unconfirmed, for subtask 3 to measure: the cost of a VM zone for each
   document, when a program parses many small texts.
 
+**Subtask 2, the frame.** `internal/jsonrtl`: `src/jsonmac.mar`
+(`$JSONDEF`, `$JSNDEF`), `src/json_vector.mar` (twelve entries of 8
+bytes, `JSON$PARSE` at 0 to `JSON$PARSE_FILE` at 88, and the guide to
+reading the sources), `src/json_query.mar`, `jsonrtl.opt`
+(`GSMATCH=LEQUAL,1,0`), the build package and its generator, and the
+committed image. `vmsdef` has `jsondefs.go` and `jsonmessages.go`
+(facility `0xFF9`, checked free), the family `$JSONDEF`, and the
+facility's name. `go generate` put `$JSONDEF` in the system macro
+library and, with the constants only, in FORSYSDEF.TLB and
+PLIGSYSDEF.TLB (the routines' declarations are subtask 7). The image is
+a row of `builtinimage.Images`, a file of SYS$SHARE on the system
+volume, and a target of `embedzip/gen`.
+
+- **More than the plan asked.** `json_query.mar` has every query
+  routine, not only `JSON$TYPE` and `JSON$FREE`: they are short, and
+  writing them with the handle check settled the layout. `JSON$PARSE`
+  and `JSON$PARSE_FILE` are stubs that return `JSON$_INVITEM`. Only
+  `JSON$TYPE` is run so far. The others are tested in subtasks 3 and 4,
+  when there is an item to give them.
+- **The layout settled** (`$JSNDEF`). An item is 32 bytes: the check,
+  the type, the document's header, the value, the length, the data, and
+  the link. The plan's six longwords became seven: each item points at
+  its document's header (`JSN$L_DOC`), and `JSON$FREE` clears the
+  header's check before it deletes the zone, so every item of a freed
+  document fails the handle check for as long as its memory stays in
+  place. The header holds its own check, the zone, and the root.
+- **LINK looks past the image for a constant** (the plan's first
+  unconfirmed item): `builtinSource.Lookup` answers "not found" for a
+  name that the image does not define, and the link goes on to
+  `vmsdef.GovaxDefinitions`. No `UNIVERSAL=` is needed.
+- **Tests.** The build package's `TestCommittedImage`, `TestImage` (each
+  name of `vmsdef.JSONRoutines` at 8 times its index), and
+  `TestDefinitionsAgree` (the macro file against `vmsdef`, and a message
+  for each condition). `internal/jsonrtl`'s `TestFrame`: a MACRO program
+  assembled and linked with no options file in a whole system gives
+  `JSON$TYPE` the handle 0 and exits with the status, and DCL shows
+  `%JSON-E-INVITEM, invalid JSON item`. A system starts in a quarter of
+  a second, so the tests can afford one each.
+
 ## Where things stand
 
-Planned, not started. The next step is the author's answers to the
-questions above, and then subtask 2.
+Subtasks 1 and 2 are done. The next is subtask 3, the parser's scalars.

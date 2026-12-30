@@ -10,6 +10,7 @@
 //   - PLIGRTL.EXE, the run-time library of the PL/I compiler (package plirtl).
 //   - DCLSHR.EXE, the routines behind the DCL commands that are written as
 //     programs, such as TYPE (package dclshr).
+//   - JSONRTL.EXE, the JSON library (package jsonrtl).
 //   - The VMS run-time libraries, such as LIBRTL.EXE and MTHRTL.EXE (package
 //     rtlimage).
 //

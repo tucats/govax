@@ -98,6 +98,10 @@ func LookupMessage(code uint32) (Message, bool) {
 		m, ok = hfsMessages[code&messageKeyMask]
 	}
 
+	if !ok {
+		m, ok = jsonMessages[code&messageKeyMask]
+	}
+
 	if !ok && code&facilitySpecific == 0 {
 		m, ok = sharedMessage(code)
 	}
@@ -333,6 +337,7 @@ var otherFacilities = map[uint32]string{
 	JBCFacility:      "JBC",
 	PLIFacility:      "PLI",
 	HFSFacility:      "HFS",
+	JSONFacility:     "JSON",
 	DIFFFacility:     "DIFF",
 	CDUFacility:      "CDU",
 	FORTFacility:     "FORT",

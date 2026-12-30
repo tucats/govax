@@ -54,6 +54,11 @@ package vmsdef
 //     values need keep clear of nothing of VMS's: the HFS$_ conditions are
 //     govax's own HFS facility's (0xFFE, hfsmessages.go), and the HFI$_
 //     items are numbered from 1.
+//   - JSON$ (docs/planning/PHASE-213 - JSON library.md, Decision 20):
+//     JSONRTL's type codes and conditions (jsondefs.go's JSONDefinitions),
+//     the module $JSONDEF. VMS has no name with the prefix. The JSON$_
+//     conditions are those of the JSON facility (0xFF9, jsonmessages.go),
+//     and the JSON$K_ type codes are numbered from 0.
 //   - Another family: decide the same way, from how VMS builds that
 //     family's codes, and write the rule here, under this one.
 //
@@ -100,6 +105,11 @@ var GovaxDefinitions = withHFS(map[string]uint32{
 // hfsdefs.go beside the Go constants HFSRTL itself uses.
 func withHFS(defs map[string]uint32) map[string]uint32 {
 	for name, value := range HFSDefinitions {
+		defs[name] = value
+	}
+
+	// JSONRTL's names (jsondefs.go), the module $JSONDEF.
+	for name, value := range JSONDefinitions {
 		defs[name] = value
 	}
 

@@ -1,0 +1,21 @@
+! JSONRTL.OPT - the options that link JSONRTL.EXE, the JSON library.
+! BUILDJSONRTL.COM builds the image from these, as
+!
+!	$ LIBRARY/CREATE/MACRO JSONMAC JSONMAC
+!	$ MACRO JSON_VECTOR+JSONMAC/LIBRARY
+!	$ MACRO JSON_PARSE+JSONMAC/LIBRARY
+!	$ MACRO JSON_QUERY+JSONMAC/LIBRARY
+!	$ MACRO JSON_FILE+JSONMAC/LIBRARY
+!	$ LINK/SHAREABLE=JSONRTL JSONRTL/OPTIONS
+!
+! The transfer vector is a cluster of its own, first, so that it starts
+! the image. The modules follow. GSMATCH=LEQUAL lets a program that was
+! linked against this library run with any later one: add 1 to the minor
+! number whenever the vector gains an entry, and change the major number
+! only if an entry's meaning changes.
+CLUSTER=JSONRTL_VECTOR,,,JSON_VECTOR.OBJ
+JSON_PARSE.OBJ
+JSON_QUERY.OBJ
+JSON_FILE.OBJ
+GSMATCH=LEQUAL,1,0
+IDENTIFICATION="V1.0"
