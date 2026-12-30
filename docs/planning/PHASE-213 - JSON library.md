@@ -1,0 +1,546 @@
+# Phase 213 — JSONRTL, a JSON library in MACRO-32
+
+**Status:** planned 2026-12-30, at the author's request. Nothing is
+built yet. The plan waits for the author's answers to "Questions for
+the author's review" below: questions 1 to 3 change the interface, so
+subtask 2 does not start before them.
+
+## Goal
+
+A VAX program on govax can parse a JSON text and read what is in it,
+through a small library of `JSON$` routines.
+
+1. **The library.** `SYS$SHARE:JSONRTL.EXE`, a shareable image written
+   in MACRO-32. It runs as VAX code, as FTNRTL does: no routine is a Go
+   shim. A program calls `JSON$PARSE` once and then asks about the
+   parsed items one at a time.
+2. **Easy to call from three languages.** FORTRAN, PL/I, and MACRO-32
+   call every routine with the declarations that each language's
+   programmers already use for LIB$ routines. The definitions are
+   supplied for each language (`$JSONDEF`).
+3. **Syntax only.** The library accepts every text that RFC 8259 calls
+   JSON and refuses every text that it does not. It checks nothing
+   else. Whether the document has the right members is for the caller
+   to find by navigating it.
+4. **The sources as an example.** The library's sources, the procedure
+   that builds it, and a sample program in each of MACRO-32, Fortran 95,
+   and PL/I are on the system volume in a new subdirectory of
+   SYS$EXAMPLES, `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`.
+5. **A guide.** `docs/JSON-LIBRARY.md` shows a VAX/VMS developer how to
+   use the library: the routines, the conditions, linking, and a worked
+   example in each language. Its examples are run on govax.
+
+## Non-goals
+
+- **Writing JSON.** No routine builds or formats a JSON text. A later
+  phase could add that.
+- **Changing a parsed document.** The items are read-only.
+- **A schema, or any check beyond syntax.**
+- **Character set conversion.** A string's bytes are returned as they
+  are (Decision 9). Nothing converts between UTF-8 and the DEC
+  Multinational character set.
+- **A message file.** govax has no MESSAGE utility, and its images
+  carry no message sections (DEVIATIONS.md, the Phase 26 entry). The
+  texts of the `JSON$_` conditions are in `internal/vmsdef`, as the
+  texts of the `HFS$_` conditions are.
+
+## The author's specification (2026-12-30)
+
+The author's request, in short. "Please refine these as needed to make
+it easy to call from PL/I, Fortran, and of course MACRO-32."
+
+| Routine | What the request says |
+|---|---|
+| `JSON$PARSE(string, item)` | Parses a string passed by descriptor. Stores a handle, an opaque pointer, in `item`, passed by reference. A parse error sets `item` to null and returns an error code. |
+| `JSON$TYPE(item, type)` | Returns the item's type in a byte passed by reference: 0 invalid item pointer, 1 integer, 2 string, 3 boolean, 4 array, 5 object. |
+| `JSON$INTEGER(item, value)` | Returns an integer item's value in a 32-bit integer. An error if the item is not an integer. |
+| `JSON$STRING(item, value [, len])` | Returns a string item's value through a string descriptor, and its length in a 32-bit integer if `len` is passed. |
+| `JSON$BOOLEAN(item, value)` | Returns a boolean item's value in a byte. |
+| `JSON$ELEMENT(item, index, element)` | Returns an array's element as a new item. An error if the item is not an array or the index is invalid. |
+| `JSON$MEMBER(item, key, element)` | Returns an object's member as a new item. An error if the item is not an object or the key is invalid. |
+
+The image is `JSONRTL.EXE` in SYS$SHARE. The guide is
+`docs/JSON-LIBRARY.md`. The source is in a new subdirectory of
+SYS$EXAMPLES, with a sample program in PL/I, Fortran 95, and MACRO.
+
+## Survey (2026-12-30)
+
+*Checked* in the code and the manuals on 2026-12-30.
+
+### S.1 How govax builds and ships a MACRO-32 library
+
+FTNRTL and PLIGRTL are the models (`internal/ftnrtl`, `internal/plirtl`).
+Each package holds the MACRO sources, a LINK options file, and the
+committed image. `internal/rtlbuild` assembles and links them in
+memory, reproducibly, and treats any assembler warning or linker
+message as an error. A generator (`mkftnrtl`) writes the image under
+`go generate`, and `TestCommittedImage` in the build package fails when
+the image and the sources disagree. `internal/buildver` gives the
+stamping rule. `rtlbuild.Library.MacroLibrary` lets the modules of a
+library share a macro source of their own, which is searched before the
+system macros.
+
+Each library starts with a transfer vector, one entry for each routine
+at an offset that never changes. A new routine goes at the end and
+raises the minor number of GSMATCH.
+
+An image reaches a running system three ways, and JSONRTL needs all
+three:
+
+- `internal/sysvol` copies it to SYS$SHARE and its sources to a
+  directory of the system volume (`files.go`: `Directories`, and a
+  loop per package). DCLSHR's sources are in
+  `[SYSTEM.SYSHLP.EXAMPLES.DCLSHR]` with BUILDDCLSHR.COM and a
+  README.TXT, the model for this phase's directory.
+- `internal/builtinimage` carries the image inside govax, so that RUN
+  and LINK find it when the volume has no copy. Its table gives a
+  prefix for each image (`FTN$`, `PLIG$`, `DCL$`).
+- A release build compresses the embedded files: a package that embeds
+  files has `embed_files.go` and `embed_zip.go`, and an entry in the
+  `targets` of `internal/embedzip/gen` (`TestTargetsComplete`).
+
+A test runs the shipped build procedure in a whole system
+(`internal/dclshr`'s `TestBuildProcedure`).
+
+### S.2 How a program finds the library
+
+LINK asks each built-in image about a name that starts with the image's
+prefix (`dclcmd/linksource.go`, `builtinSource`), reading the image
+that the locator finds: a logical name, SYS$SHARE, the host, and last
+the built-in copy. So a row for JSONRTL with the prefix `JSON$` lets
+`$ LINK PROGRAM` resolve the routines with no options file, as it
+resolves FTN$ and HFS$ routines. A linked program records the image's
+name and each entry's offset. The image activator finds JSONRTL the
+same way at RUN.
+
+LINK supports `UNIVERSAL=` (`internal/link/options.go`), so the image
+can also export constants.
+
+### S.3 How each language passes arguments
+
+| | FORTRAN | PL/I | MACRO-32 |
+|---|---|---|---|
+| A number | by reference | by reference; a mismatched type passes a dummy argument, and the routine's result is lost | `PUSHAL` |
+| A string | by descriptor, class S, fixed length | `CHARACTER(*)`: class S. `CHARACTER(*) VARYING`: class VS | any class |
+| An omitted argument | `F(A,,B)` passes a longword 0; fewer arguments shorten the list | `OPTIONS(VARIABLE)`: the same two forms | a 0, or a shorter list |
+| A handle | `INTEGER*4` | `POINTER` | `.LONG` |
+| A function value | `INTEGER*4 JSON$PARSE`, R0 | `RETURNS(FIXED BINARY(31))` | R0 |
+| A byte | `BYTE`, `LOGICAL*1` | `FIXED BINARY(7)`, `BIT(1) ALIGNED` | `.BYTE` |
+
+Sources: FORTRAN-MANUAL.md ("Arguments"), PLI-MANUAL.md section 7.9.
+
+Three facts shape the interface:
+
+- **Omitted arguments come in two forms.** A routine with an optional
+  argument tests the argument count and then tests the address for 0.
+- **A fixed-length string cannot report its own length.** A FORTRAN
+  `CHARACTER*40` result is padded with blanks, so `len` is how a
+  FORTRAN program learns the length. A PL/I VARYING string and a MACRO
+  dynamic string carry their length.
+- **A declared width must match.** A longword written to a byte
+  variable overruns it. A byte written to a longword variable leaves 3
+  bytes unset. In PL/I, an argument whose type differs from the
+  declared parameter is passed as a dummy, so the caller's variable is
+  never written. The definitions that the phase ships therefore matter
+  more than the width that is chosen.
+
+### S.4 Definitions and messages
+
+HFSRTL is the model for a library that govax adds to VMS
+(`internal/vmsdef/hfsdefs.go`, `hfsmessages.go`, `defmodules.go`):
+
+- Its constants and conditions are in `vmsdef`, in one family, and
+  `DefinitionFamilies` makes them the module `$HFSDEF`. `go generate
+  ./internal/bootdata` puts the macro in STARLET.MLB. FORSYSDEF.TLB
+  gets a module that also declares each routine `INTEGER*4` and
+  `EXTERNAL` (`internal/fortran/sysdef`). PLIGSYSDEF.TLB gets `$HFSDEF`
+  and a module for each routine with its ENTRY declaration
+  (`internal/pli/sysdef/hfs.go`).
+- Its conditions have a facility number of their own, one that DIGITAL
+  left for other software (bit 27 set). The numbers taken are GOVAX
+  `0xFFF`, HFS `0xFFE`, FORT `0xFFD`, PLIG `0xFFC`, SMI `0xFFB`, and
+  DISKQUOTA `0xFFA`.
+- Where a failure means what a VMS condition means, HFSRTL returns the
+  VMS condition. Its routines return a status and never signal.
+
+### S.5 What a MACRO routine can call
+
+Each of these is in LIBRTL on VMS 7.1 and is implemented in govax
+(`internal/librtl`):
+
+| Routine | Use |
+|---|---|
+| `LIB$CREATE_VM_ZONE`, `LIB$GET_VM`, `LIB$DELETE_VM_ZONE` | a zone for each parsed document, deleted in one call |
+| `LIB$ANALYZE_SDESC` (and its JSB entry `_R2`) | the length and address of an input string of any class |
+| `LIB$SCOPY_R_DX` | a result copied to a descriptor of any class: padded for class S, allocated for class D, the length set for class VS; `LIB$_STRTRU` when it truncates |
+| `OTS$CVT_T_D` | a number's text converted to D_floating |
+
+The instruction PROBER tests whether a caller's address can be read,
+without a fault (`internal/cpu/misc.go`).
+
+An image's user stack is 20 pages by default and grows on demand
+(`corevms/userstack.go`).
+
+### S.6 JSON, and what the request leaves open
+
+RFC 8259 defines a JSON text as one value with optional white space
+around it. A value is an object, an array, a number, a string, `true`,
+`false`, or `null`. A number may have a fraction and an exponent. A
+string may hold escapes, among them `\uXXXX`.
+
+The request's interface cannot yet express every valid text, and a
+caller cannot yet do everything that navigation needs:
+
+1. **`null` has no type.** `[null]` is valid JSON, so the element needs
+   a type code.
+2. **Numbers that are not 32-bit integers.** `1.5`, `1E6`, and
+   `3000000000` are valid JSON.
+3. **No way to release a document.** A parse allocates memory.
+4. **No count.** A caller cannot learn how many elements an array has
+   except by asking for elements until one fails.
+5. **No way to list an object's keys.** A caller that does not know the
+   keys in advance cannot visit the members.
+6. **No place for the position of a syntax error.**
+7. **The index base** of `JSON$ELEMENT` is not stated.
+8. **Duplicate keys**, which RFC 8259 allows, need a rule.
+9. **`\uXXXX`** needs a rule for the bytes that it produces.
+10. **A JSON file.** The request speaks of processing a JSON file, and
+    `JSON$PARSE` takes a string. A descriptor limits a string to 65,535
+    bytes, and a text file comes as records.
+
+## Proposed decisions
+
+### The library
+
+1. **Pure MACRO-32, VAX code.** No XFC, no Go shim. The library calls
+   only LIBRTL routines and (for `JSON$PARSE_FILE`) RMS services that
+   VMS 7.1 has, so the sources also assemble and link on VMS. The
+   package is `internal/jsonrtl`, laid out as `internal/ftnrtl` is:
+   `src/`, `jsonrtl.opt`, `buildjsonrtl.com`, the committed
+   `jsonrtl.exe`, `build/`, and `mkjsonrtl/`.
+2. **Modules.** `json_vector.mar` (the transfer vector, with the guide
+   to reading the sources), `json_parse.mar` (the parser),
+   `json_text.mar` (strings and numbers), `json_query.mar` (the
+   routines that read an item), `json_file.mar` (`JSON$PARSE_FILE`), and
+   `jsonmac.mar`, the macros that the modules share: `$JSONDEF`, the
+   public definitions, and `$JSNDEF`, the layout of an item. The
+   sources are commented for a reader who is learning MACRO-32 and how
+   a VMS library is written.
+3. **Found without an options file.** A row in
+   `builtinimage.Images`, prefix `JSON$`. GSMATCH is `LEQUAL,1,0`.
+4. **The routines return a condition value and never signal**, as
+   HFSRTL's do. Every routine is a function with a CALLS entry, so
+   FORTRAN writes `STS = JSON$PARSE(TEXT, ITEM)`.
+5. **Reentrant.** The image has no writable data. Each parse has its
+   own memory, so two documents, or an AST and the main program, do not
+   interfere.
+
+### Memory and handles
+
+6. **A zone for each document.** `JSON$PARSE` creates a VM zone and
+   allocates every item, string, and table from it. `JSON$FREE` deletes
+   the zone. Nothing else is allocated. A failed parse deletes its zone
+   before it returns.
+7. **An item is the address of a block** in that zone, a longword. The
+   item that `JSON$ELEMENT`, `JSON$MEMBER`, or `JSON$PARSE` returns is
+   passed back by reference: `INTEGER*4` in FORTRAN, `POINTER` in PL/I.
+   An element's item is part of its document. It needs no release of
+   its own, and it is invalid once the document is freed.
+8. **An invalid item is detected, not trusted.** Every routine tests
+   the handle before it uses it: 0 is refused; PROBER tests that the
+   block can be read; and the block's first longword must be the
+   block's own address combined with a fixed value. A handle that fails
+   returns `JSON$_INVITEM`, never an access violation. The test cannot
+   catch every stale handle after `JSON$FREE` (the memory may still be
+   there), and the guide says so. `JSON$FREE` clears the caller's
+   handle.
+
+### What is parsed
+
+9. **Strings are bytes.** A string item holds the bytes between the
+   quotes, with the escapes decoded. Bytes of 128 and above pass
+   through unchanged and are not checked as UTF-8. `\uXXXX` becomes the
+   UTF-8 form of the character, so that an escaped character and the
+   same character written directly give the same bytes. A surrogate
+   pair becomes one character of 4 bytes. A surrogate with no partner
+   becomes U+FFFD, as Go's decoder does. `\u0000` is a NUL byte: strings
+   are counted, not terminated. An unescaped control character below 32
+   is a syntax error, as RFC 8259 requires. (Question 5.)
+10. **Numbers keep their text.** A number with no fraction and no
+    exponent whose value fits in 32 bits is an integer item. Every
+    other number is a real item. Each number item keeps the characters
+    that were written, and `JSON$STRING` returns them, so a caller can
+    convert a number that fits no VAX type by any means it likes.
+    Nothing is refused for its size: `1E400` parses. (Question 3.)
+11. **`null` is a type**, code 6. (Question 3.)
+12. **Any value at the top level**, with white space on either side.
+    Trailing blanks, such as those of a FORTRAN `CHARACTER` variable,
+    are white space. An empty or blank string is a syntax error.
+    Anything after the value but white space is a syntax error.
+13. **Duplicate keys: the last one is the member.** `JSON$MEMBER`
+    returns the last member with the key, which is the rule of Go's
+    decoder and of JavaScript. `JSON$COUNT` and `JSON$KEY` still show
+    every member that was written.
+14. **Keys are compared byte for byte.** Case matters, and so do
+    trailing blanks: a FORTRAN program passes `KEY(1:N)` or a constant.
+15. **No recursion.** The parser keeps the open arrays and objects as a
+    chain through the items themselves, so the depth of nesting is
+    limited by memory and not by the stack. A program cannot make the
+    parser overrun its stack with a deeply nested text.
+16. **Limits.** A text passed to `JSON$PARSE` has at most 65,535 bytes,
+    the limit of a descriptor. Memory is the only other limit
+    (`LIB$_INSVIRMEM`).
+
+### The interface
+
+17. **Indexes start at 1**, as FORTRAN and PL/I subscripts and the
+    positions of the STR$ routines do. (Question 2.)
+18. **Outputs are longwords.** `type`, the boolean `value`, `count`,
+    and `len` are 32-bit integers, as most output arguments of LIB$
+    routines are. A FORTRAN program declares them `INTEGER` and
+    `LOGICAL` with no length, and a PL/I program `FIXED BINARY(31)`. A
+    boolean is written as 1 or 0. The request asks for bytes here.
+    (Question 1.)
+19. **Additions to the request**: `JSON$FREE`, `JSON$COUNT`,
+    `JSON$KEY`, `JSON$REAL`, an optional `position` on `JSON$PARSE`,
+    and `JSON$PARSE_FILE` (Question 4). `JSON$ELEMENT` also accepts an
+    object, and returns the value of member `index`, so that
+    `JSON$COUNT`, `JSON$KEY`, and `JSON$ELEMENT` visit an object in the
+    order written.
+20. **One table of definitions, with a copy for the sources.**
+    `internal/vmsdef` has the `JSON$K_` type codes, the `JSON$_`
+    conditions, their messages, and the list of routines, as it has
+    HFSRTL's. From it come `$JSONDEF` in STARLET.MLB, FORSYSDEF.TLB (the
+    constants and each routine as an `INTEGER*4` function), and
+    PLIGSYSDEF.TLB (the constants, and a module with the ENTRY
+    declaration of each routine). The library's own `jsonmac.mar`
+    defines the same names, so that its source directory is complete
+    without govax's STARLET. A test holds the two to each other.
+21. **VMS conditions where they fit.** Success is `SS$_NORMAL`. A
+    truncated result is `LIB$_STRTRU`. Memory is `LIB$_INSVIRMEM`, a
+    wrong argument count `LIB$_WRONUMARG`, a bad descriptor
+    `LIB$_INVSTRDES`, a file error the RMS condition. The JSON
+    facility's own conditions are in the table below, facility number
+    `0xFF9`, the next number below DISKQUOTA's.
+
+## The refined interface
+
+Every routine returns a condition value in R0. A string is passed by
+descriptor and everything else by reference. An argument in brackets
+may be omitted, by a 0 or by a shorter list.
+
+| Routine | Effect |
+|---|---|
+| `JSON$PARSE(string, item [, position])` | Parses the text. Stores the document's root item in `item`. On an error, `item` is 0, and `position` receives the number of the character, from 1, at which the text stopped being JSON. |
+| `JSON$PARSE_FILE(filespec, item [, line [, column]])` | Parses a text file, its records joined by line ends. On a syntax error, `line` and `column` locate it. |
+| `JSON$FREE(item)` | Releases a document. `item` must be a root item. It is set to 0. |
+| `JSON$TYPE(item, type)` | Stores the type code. For an invalid item, stores `JSON$K_INVALID` and returns `JSON$_INVITEM`. |
+| `JSON$INTEGER(item, value)` | Stores the value of an integer item. |
+| `JSON$REAL(item, value)` | Stores the value of a real or integer item as D_floating. `JSON$_NUMRANGE` if it does not fit. |
+| `JSON$BOOLEAN(item, value)` | Stores 1 for `true` and 0 for `false`. |
+| `JSON$STRING(item, value [, len])` | Copies the bytes of a string item, or the text of a number item, to `value`. `len` receives the whole length, even when `value` is shorter and the status is `LIB$_STRTRU`. |
+| `JSON$COUNT(item, count)` | Stores the number of elements of an array or members of an object. |
+| `JSON$ELEMENT(item, index, element)` | Stores the item of element `index` of an array, or of the value of member `index` of an object. |
+| `JSON$KEY(item, index, key [, len])` | Copies the key of member `index` of an object, as `JSON$STRING` copies a string. |
+| `JSON$MEMBER(item, key, element)` | Stores the item of the member of an object that has the key. `JSON$_NOMEMBER` if there is none. |
+
+| Type code | Value | |
+|---|---|---|
+| `JSON$K_INVALID` | 0 | not an item |
+| `JSON$K_INTEGER` | 1 | a number that is a 32-bit integer |
+| `JSON$K_STRING` | 2 | |
+| `JSON$K_BOOLEAN` | 3 | |
+| `JSON$K_ARRAY` | 4 | |
+| `JSON$K_OBJECT` | 5 | |
+| `JSON$K_NULL` | 6 | added |
+| `JSON$K_REAL` | 7 | added: any other number |
+
+| Condition | Severity | Text (proposed) | Returned by |
+|---|---|---|---|
+| `JSON$_SYNTAX` | E | text is not valid JSON | the parse routines |
+| `JSON$_INVITEM` | E | invalid JSON item | every routine that takes an item |
+| `JSON$_WRONGTYPE` | E | JSON item is not of the requested type | the routines that read a value |
+| `JSON$_BADINDEX` | E | index is outside the array or object | `JSON$ELEMENT`, `JSON$KEY` |
+| `JSON$_NOMEMBER` | W | object has no member with that key | `JSON$MEMBER` |
+| `JSON$_NUMRANGE` | E | number is outside the range of the requested type | `JSON$REAL` |
+
+`JSON$_NOMEMBER` is a warning because a missing member is an answer
+that a caller expects, as `STR$_NOMATCH` is. Its low bit is clear, so
+`IF (.NOT. STS)` still takes it as a failure.
+
+A FORTRAN caller, as the guide will show it:
+
+```fortran
+      INCLUDE '($JSONDEF)'
+      INTEGER*4 STS, DOC, PORT, N
+      STS = JSON$PARSE('{"host":"vax1","port":8080}', DOC)
+      IF (.NOT. STS) CALL LIB$STOP(%VAL(STS))
+      STS = JSON$MEMBER(DOC, 'port', PORT)
+      STS = JSON$INTEGER(PORT, N)
+      STS = JSON$FREE(DOC)
+```
+
+## An item's block
+
+The layout is `$JSNDEF`'s, private to the library, and is settled in
+subtask 2. The plan is six longwords:
+
+| Field | Holds |
+|---|---|
+| `JSN$L_CHECK` | the block's address combined with a fixed value (Decision 8) |
+| `JSN$B_TYPE` | the type code |
+| `JSN$L_VALUE` | an integer's value, or 1 or 0 for a boolean |
+| `JSN$L_LENGTH` | the length of a string or of a number's text; the count of an array or object |
+| `JSN$L_DATA` | the address of the bytes, or of the table of an array or object |
+| `JSN$L_LINK` | the parent while it is open, then the next element, until the table is built |
+
+An array's table is a vector of item addresses, built when `]` is
+read, so `JSON$ELEMENT` is one index. An object's table is a vector of
+pairs, a key item and a value item. `JSON$MEMBER` compares keys from
+the last pair to the first (Decision 13). The root's block is
+preceded by the document's header, which holds the zone's identifier
+for `JSON$FREE`.
+
+## Testing
+
+The library is govax's own, so no VMS output can hold it. Go's
+`encoding/json` is the independent model for which texts are valid and
+what they hold.
+
+- **A dump program.** `JSONDUMP`, a MACRO program in the tests, parses
+  each text of a file and writes the document back in a fixed form by
+  calling every query routine. A Go test writes the same form from
+  `encoding/json` (numbers read with `UseNumber`, classified by
+  Decision 10's rule) and compares. One govax session runs a whole
+  file of cases.
+- **A corpus**, `testdata/json213`: valid and invalid texts written by
+  hand from RFC 8259, each rule of the grammar and each escape, the
+  integer boundaries, and the position of each error. Its README says
+  what holds the expected output.
+- **`TestJSONRandom213`**: random documents and random damage to them,
+  compared with the model both for acceptance and for content
+  (`GOVAX_JSON_SEED`).
+- **Handles**: 0, an odd address, an address in no page, a block that
+  is not an item, a freed document, and a non-root item given to
+  `JSON$FREE`. Each returns `JSON$_INVITEM` and none faults.
+- **Memory**: a loop of parses and frees leaves the process's virtual
+  memory where it was. A failed parse leaves nothing.
+- **Descriptors**: a result into a FORTRAN fixed string (padded), a
+  PL/I VARYING string (class VS), and a MACRO dynamic string (class D).
+  A truncated result. Both forms of an omitted argument.
+- **The image**: `TestCommittedImage`, and `TestImage` for the vector's
+  offsets and GSMATCH. `TestDefinitionsAgree` (Decision 20).
+- **What ships**: `TestBuildProcedure` runs BUILDJSONRTL.COM on the
+  system volume. `TestSamples` builds and runs the three sample
+  programs and compares their output with expected text worked by hand.
+  Each example in `docs/JSON-LIBRARY.md` is run by a test.
+
+The tests are in `internal/jsonrtl` and its build package, over
+`consoletest.System`, not in the console suite. No subtest runs over 30
+seconds.
+
+## Subtasks
+
+1. **The plan** (this document): the survey, the decisions, the
+   questions. *(done 2026-12-30)*
+2. **The frame.** `internal/jsonrtl` with its vector, `jsonmac.mar`,
+   the options file, the build package, the generator, and the
+   committed image. `vmsdef`'s JSON definitions and messages, and
+   `$JSONDEF` in STARLET.MLB. The rows in `builtinimage`, `sysvol`
+   (SYS$SHARE only), and `embedzip/gen`. `JSON$TYPE` and `JSON$FREE`
+   alone, and every other entry returning `JSON$_INVITEM`. A MACRO
+   program links against the library with no options file and runs.
+3. **The parser, scalars.** `JSON$PARSE` for numbers, strings, `true`,
+   `false`, and `null`, with the zone and the handle check.
+   `JSON$INTEGER`, `JSON$BOOLEAN`, `JSON$STRING`, `JSON$REAL`.
+   `JSONDUMP` and the first of the corpus.
+4. **Arrays and objects.** The parser's chain of open items and the
+   tables. `JSON$COUNT`, `JSON$ELEMENT`, `JSON$MEMBER`, `JSON$KEY`. The
+   error position. The rest of the corpus.
+5. **The random test and the hard cases**: handles, memory, the
+   descriptor classes, omitted arguments, long texts.
+6. **`JSON$PARSE_FILE`** (if Question 4 is accepted): RMS in MACRO-32,
+   records of any length, `line` and `column`.
+7. **FORTRAN and PL/I.** `$JSONDEF` in FORSYSDEF.TLB and PLIGSYSDEF.TLB
+   and the ENTRY modules. A FORTRAN program and a PL/I program that
+   call every routine, in the tests.
+8. **The examples directory.** `[SYSTEM.SYSHLP.EXAMPLES.JSON]`: the
+   library's sources, JSONRTL.OPT, BUILDJSONRTL.COM, README.TXT, a
+   sample JSON file, and the three sample programs, `JSONDEMO.MAR`,
+   `JSONDEMO.F90`, and `JSONDEMO.PLI`, each reading the same document
+   and printing the same report. `TestBuildProcedure`, `TestSamples`.
+9. **The guide.** `docs/JSON-LIBRARY.md`, by STYLE-GUIDE.md, with no
+   phase numbers in its prose and every example run. A short section in
+   USERS-GUIDE.md beside HFSRTL's, linking to it, and the rows of its
+   table of the system volume. PLI-MANUAL.md and FORTRAN-MANUAL.md
+   where they list the definition modules.
+10. **Close-out.** CLAUDE.md's map (`internal/jsonrtl`), PLAN.md's
+    summary, DEVIATIONS.md if anything is left open, the Linux run
+    (`tools/dockertest/run.sh`), `build -i`, and the checklist for the
+    author's hands-on check.
+
+## Questions for the author's review
+
+1. **Longwords or bytes?** The request returns the type and the
+   boolean in a byte. Decision 18 proposes longwords for both, because
+   `INTEGER` and `LOGICAL` in FORTRAN and `FIXED BINARY(31)` in PL/I
+   are what a programmer writes without thinking, and a byte needs
+   `BYTE` or `FIXED BINARY(7)` to be right. The case for bytes: a PL/I
+   `BIT(1) ALIGNED` variable is a byte, so a byte is the only width
+   that lets PL/I receive the boolean as a bit. Either way, the wrong
+   declaration fails quietly (survey S.3). Which do you want?
+2. **Is the first element 1 or 0?** Decision 17 proposes 1. JSON's own
+   world (JavaScript, JSON Pointer) counts from 0.
+3. **`null` and real numbers.** A parser that accepts all valid JSON
+   needs a type for `null` (Decision 11). Real numbers could be left as
+   "a number whose text `JSON$STRING` returns", without `JSON$REAL` and
+   without D_floating. Decision 10 proposes both the type and
+   `JSON$REAL`, D_floating only: a program compiled `/G_FLOATING`
+   converts the text itself. Is that the right size for a simple
+   library?
+4. **`JSON$PARSE_FILE`.** It is not in the request, but the request
+   speaks of processing a JSON file, and without it every caller writes
+   the same loop that reads records into a buffer of at most 65,535
+   bytes. I recommend it, as subtask 6. Leave it out if the library is
+   to stay at parsing strings.
+5. **`\uXXXX` as UTF-8** (Decision 9). The other choice is one byte for
+   characters below 256, as the DEC Multinational set has them, and a
+   substitute for the rest. UTF-8 keeps one rule for escaped and
+   unescaped characters, and shows as two or more characters on a VT
+   terminal.
+6. **The additions** of Decision 19: `JSON$FREE`, `JSON$COUNT`,
+   `JSON$KEY`, and the `position` argument. Any to drop or rename?
+7. **A build on VMS.** Decision 1 keeps the sources to what VMS 7.1
+   has. Do you want to assemble and link the library and the MACRO
+   sample on the simh VAX as part of the hands-on check? It would also
+   check govax's MACRO and LINK against the real ones. (The FORTRAN and
+   PL/I samples can't run there: that VAX has neither compiler.)
+8. **HELP.** The guide is a host document. README.TXT in the examples
+   directory is what a user at the DCL prompt can read. Do you also
+   want a HELP topic for the routines?
+9. **How to proceed.** Subtask to subtask with a commit for each,
+   stopping at the hands-on check, as in the last phases?
+
+## Progress log
+
+### 2026-12-30
+
+**Subtask 1, the plan.** The author's request and the survey above.
+Nothing was built. Found along the way:
+
+- LINK already resolves a built-in image's routines by prefix, so no
+  options file is needed (S.2).
+- `rtlbuild` already lets a library carry its own macros (S.1).
+- Facility numbers `0xFFF` down to `0xFFA` are taken (S.4). `0xFF9` is
+  proposed and is checked again in subtask 2.
+- Unconfirmed, for subtask 2 to check: that LINK looks past a built-in
+  image for a `JSON$_` or `JSON$K_` name that the image does not define
+  and finds it in `vmsdef.GovaxDefinitions`; otherwise the image
+  exports the constants with `UNIVERSAL=`.
+- Unconfirmed, for subtask 3 to measure: the cost of a VM zone for each
+  document, when a program parses many small texts.
+
+## Where things stand
+
+Planned, not started. The next step is the author's answers to the
+questions above, and then subtask 2.

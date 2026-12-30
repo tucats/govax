@@ -423,6 +423,13 @@ stand" the follow-up list, and VAX-VMS-INTERNALS.md's section 7.23 has
 the design and the differences from VMS. A service that takes a
 resource a quota limits asks the quota's check and is listed in
 `quotaCharges` (`TestQuotaChargesRegistry`); nothing keeps a count.
+Phase 213 (JSONRTL, a JSON library in MACRO-32: `SYS$SHARE:JSONRTL.EXE`,
+VAX code as FTNRTL is, its `JSON$` routines parsing a text and reading
+the parsed items, callable from FORTRAN, PL/I, and MACRO-32; the
+sources and a sample program in each language in
+`SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`; `docs/JSON-LIBRARY.md`) was
+planned 2026-12-30 and waits for the author's review of its questions;
+its doc is `docs/planning/PHASE-213 - JSON library.md`.
 PLAN.md's candidate phases (Go commands on an image's footing, key
 definitions, where a file goes on a volume, the node in device names,
 a debugger round, origin marks,
