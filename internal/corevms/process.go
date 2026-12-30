@@ -48,6 +48,12 @@ type Process struct {
 	// image activator sets it and ImageRundown clears it.
 	ImageName string
 
+	// imageFile says the running image's file is one of the job's open
+	// files (quotause.go's outstandingFiles): VMS's image activator
+	// opens the file and keeps it open while the image runs. An image on
+	// the known file list isn't opened by the process (StartImage).
+	imageFile bool
+
 	// Owner is the PID of the process that created this one, if it's a
 	// subprocess, or 0 for a detached process (PCB$L_OWNER).
 	// SubprocessCount is how many subprocesses this process has created
@@ -562,6 +568,7 @@ func (env *Environment) EndImageRundown() {
 	env.releaseHeap()
 	env.endedImageData, env.imageData = env.imageData, nil
 	env.Process.ImageName = ""
+	env.Process.imageFile = false
 
 	// A wakeup that nothing took isn't the next image's (the book's
 	// 21.3.1, step 23: rundown clears the wake pending flag).

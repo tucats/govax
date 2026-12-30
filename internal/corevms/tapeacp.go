@@ -245,6 +245,11 @@ func tapeACPAccess(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	}
 
 	if open {
+		// A file accessed on the channel is one of the job's open files.
+		if st := env.chargeFile("SYS$QIO"); st != 0 {
+			return env.tapeACPDone(req, st), 0
+		}
+
 		a := rms.TapeAccess{Write: f.acctl&fibMWrite != 0, Update: f.acctl&fibMUpdate != 0, Today: env.tapeToday()}
 
 		file, err := env.Mounts.TapeACPAccess(device, info, a)
@@ -343,6 +348,14 @@ func tapeCreate(env *Environment, req *ioRequest) (ioStatus, uint32) {
 	}
 
 	byName := f.did != (rms.FileID{})
+
+	// The new file is accessed on the channel: one of the job's open
+	// files.
+	if open {
+		if st := env.chargeFile("SYS$QIO"); st != 0 {
+			return env.tapeACPDone(req, st), 0
+		}
+	}
 
 	file, info, err := env.Mounts.TapeACPCreate(c.Device.Name, create, open)
 	if err != nil {

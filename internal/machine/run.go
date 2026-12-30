@@ -295,8 +295,14 @@ func (p *ImageProcess) ActivateImage(fn string) (*ICB, error) {
 	}
 
 	// The image's name and, if it's an installed image, its privileges.
+	// The image's file is one of the job's open files while it runs: a
+	// job with none left of its open file limit can't run it.
 	if env := p.process(); env != nil {
-		env.StartImage(main.Spec.Name)
+		if st := env.StartImage(main.Spec.Name); st != 0 {
+			p.ResetICBList()
+
+			return nil, vmserrors.Wrap(vmserrors.CLI_ACTIVATE, vmserrors.New(st), fn)
+		}
 	}
 
 	return main, nil

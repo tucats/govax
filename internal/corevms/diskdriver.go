@@ -297,6 +297,13 @@ func diskAccess(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{status: ssFilAlrAcc}, 0
 	}
 
+	// A file accessed on the channel is one of the job's open files.
+	if open {
+		if st := env.chargeFile("SYS$QIO"); st != 0 {
+			return ioStatus{status: st}, 0
+		}
+	}
+
 	fid := f.fid
 	status := uint32(ssNormal)
 

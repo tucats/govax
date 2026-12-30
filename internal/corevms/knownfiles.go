@@ -293,20 +293,38 @@ func specVersion(spec string) uint16 {
 // JPI$_IMAGNAME has no version, as its known file entry has none; any
 // other image's has its file's (VMS 7.1: SHOW.EXE against CREATE.EXE;1,
 // testdata/what159, docs/planning/PHASE-159 - WHAT utility.md's V.2).
-func (env *Environment) StartImage(name string) {
+//
+// The image's file is one of the job's open files while the image runs,
+// unless the image is a known one, which the process doesn't open: VMS
+// 7.1's counts showed a file and its 192 bytes held by a program of the
+// user's and none by SHOW (testdata/quo212, the cases AA and D3). The
+// job needs one left of its open file limit: StartImage returns 0, or
+// the status that says which quota is used up, and the image isn't run.
+func (env *Environment) StartImage(name string) uint32 {
+	p := env.Process
+
+	known := false
+
+	if env.System != nil && env.KnownFiles != nil && name != "" {
+		_, known = env.KnownFiles.installed(name)
+	}
+
+	if name != "" && !known {
+		if st := env.openFileQuota(); st != 0 {
+			return st
+		}
+	}
+
 	env.SetImageName(name)
 
-	p := env.Process
 	p.ImagePrivileges = 0
+	p.imageFile = name != "" && !known
 
-	if env.System == nil || env.KnownFiles == nil || name == "" {
-		return
-	}
-
-	priv, known := env.KnownFiles.activated(name)
 	if !known {
-		return
+		return 0
 	}
+
+	priv, _ := env.KnownFiles.activated(name)
 
 	env.SetImageName(withoutVersion(name))
 
@@ -314,6 +332,8 @@ func (env *Environment) StartImage(name string) {
 		p.ImagePrivileges = priv
 		p.CurrentPrivileges = p.ProcessPrivileges | priv
 	}
+
+	return 0
 }
 
 // ImagesInstalledOn is how many images the known file list has from the

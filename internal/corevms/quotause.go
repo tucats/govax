@@ -285,27 +285,42 @@ func (env *Environment) remainingTimers() uint32 {
 //
 // VMS charges one for each file a process of the job has open, when the
 // file system's access function opens it, and gives it back at the
-// close. A file here is an entry of a process's RMS file table that is a
-// file on a volume, on a tape, or on the host: the files that an image
-// opened, and the process-permanent files that outlive it (DCL's OPEN, a
-// command procedure, a log that SYS$OUTPUT is). The terminal, a mailbox,
-// and the null device aren't files. A file that a subprocess borrows
-// from its creator (its /OUTPUT) is one file, counted once.
+// close. A file here is:
+//
+//   - an entry of a process's RMS file table that is a file on a volume
+//     or a tape: the files that an image opened, and the
+//     process-permanent files that outlive it (DCL's OPEN, a log that
+//     SYS$OUTPUT is, a batch job's input);
+//   - DCL's entry for the command procedures that it runs, one file
+//     however deep they call each other, as VMS 7.1 counted them
+//     (testdata/quo212, the case D3);
+//   - the file of the image that a process runs, unless it is a known
+//     image (StartImage);
+//   - a file that a program accesses on a channel itself, on a disk or a
+//     tape (IO$_ACCESS, IO$_CREATE, or RMS's user file open).
+//
+// The terminal, a mailbox, and the null device aren't files. A file that
+// a subprocess borrows from its creator (its /OUTPUT) is one file,
+// counted once. A file that a utility written in Go opens while it runs
+// isn't in any table, and isn't counted.
 
 // outstandingFiles is how many files the processes of env's job have
 // open.
 func (env *Environment) outstandingFiles() uint32 {
 	if env.aloneInJob() {
-		if env.files == nil {
-			return 0
-		}
-
-		return uint32(env.files.CountOpenFiles())
+		return env.ownFiles()
 	}
 
 	seen := map[*rms.FileHandle]bool{}
+	n := uint32(0)
 
 	for _, p := range env.jobMembers() {
+		if p.Process.imageFile {
+			n++
+		}
+
+		n += p.channelFiles()
+
 		if p.files == nil {
 			continue
 		}
@@ -315,7 +330,37 @@ func (env *Environment) outstandingFiles() uint32 {
 		}
 	}
 
-	return uint32(len(seen))
+	return n + uint32(len(seen))
+}
+
+// channelFiles is how many of the process's channels have a file
+// accessed on them.
+func (env *Environment) channelFiles() uint32 {
+	n := uint32(0)
+
+	for _, c := range env.channels {
+		if c != nil && (c.acp != nil || c.tape != nil) {
+			n++
+		}
+	}
+
+	return n
+}
+
+// ownFiles is how many files the process itself has open: its table's,
+// its channels', and its image's.
+func (env *Environment) ownFiles() uint32 {
+	n := env.channelFiles()
+
+	if env.Process.imageFile {
+		n++
+	}
+
+	if env.files != nil {
+		n += uint32(env.files.CountOpenFiles())
+	}
+
+	return n
 }
 
 // remainingFiles is JPI$_FILCNT: what is left of the job's FILLM.

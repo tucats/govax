@@ -247,6 +247,31 @@ func (ctx *Context) denied() uint32 {
 	return rmsPrivilegeViolation
 }
 
+// rmsAccessFailed is RMS$_ACC, "ACP file access failed": the file system
+// refused to access the file, for the reason in the STV.
+var rmsAccessFailed = vmsConst("RMS$_ACC")
+
+// fileQuota asks whether the process's job may open one more file
+// (Context.FileQuota), before a file on a volume or a tape is accessed:
+// 0, or RMS$_ACC, with the quota's status kept for the STV. VMS 7.1's
+// $OPEN past the job's open file limit was RMS$_ACC with SS$_EXQUOTA in
+// the STV (testdata/quo212, the case LF). VMS's file system makes the
+// check in its access function, so a file that isn't there, or that the
+// process may not have, is refused for that first.
+func (ctx *Context) fileQuota() uint32 {
+	if ctx.FileQuota == nil {
+		return 0
+	}
+
+	if stv := ctx.FileQuota(); stv != 0 {
+		ctx.quotaSTV = stv
+
+		return rmsAccessFailed
+	}
+
+	return 0
+}
+
 // failureSTV is the STV a service reports with the failure sts: stvFor's,
 // SS$_NOPRIV for a refusal denied noted, nothing for RMS$_FLK from another
 // RMS opener's sharing, and the refusal's status for a volume the process
@@ -264,6 +289,15 @@ func (ctx *Context) failureSTV(sts uint32) uint32 {
 		if sts == rmsPrivilegeViolation {
 			stv = ssNoPriv
 		}
+	}
+
+	// A file that the job's quota refused (fileQuota).
+	if ctx.quotaSTV != 0 {
+		if sts == rmsAccessFailed {
+			stv = ctx.quotaSTV
+		}
+
+		ctx.quotaSTV = 0
 	}
 
 	// A volume the process may not reach (reach.go).

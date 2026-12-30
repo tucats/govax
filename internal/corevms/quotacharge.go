@@ -33,12 +33,14 @@ const (
 	quotaBIOLM              // the buffered I/O limit, a process's
 	quotaDIOLM              // the direct I/O limit, a process's
 	quotaBYTLM              // the buffered I/O byte limit, a job's
+	quotaFILLM              // the open file limit, a job's
 )
 
 // String returns the quota's name as the authorization file has it.
 func (q quota) String() string {
 	return [...]string{
 		quotaASTLM: "ASTLM", quotaTQELM: "TQELM", quotaBIOLM: "BIOLM", quotaDIOLM: "DIOLM", quotaBYTLM: "BYTLM",
+		quotaFILLM: "FILLM",
 	}[q]
 }
 
@@ -110,6 +112,19 @@ var quotaCharges = []quotaCharge{
 	{"SYS$CREMBX", quotaBYTLM, ssExBytLm, "when it creates a temporary mailbox"},
 	{"SYS$QIO", quotaBYTLM, ssExQuota, "a read or a write of a terminal, resource wait mode off"},
 	{"SYS$BRKTHRU", quotaBYTLM, ssExQuota, "resource wait mode off"},
+
+	// FILLM, the job's. RMS asks before it accesses a file on a volume
+	// or a tape (rms.Context.FileQuota, which is chargeFile), and the
+	// status here is the service's FAB$L_STV, under RMS$_ACC in
+	// FAB$L_STS: VMS 7.1's answer to the $OPEN past the limit
+	// (testdata/quo212, the case LF). A file takes 192 bytes of the
+	// byte limit too; the status for a job without them is govax's
+	// choice, unconfirmed.
+	{"SYS$OPEN", quotaFILLM, ssExQuota, "a file on a volume or a tape: RMS$_ACC, this status in the STV"},
+	{"SYS$CREATE", quotaFILLM, ssExQuota, "a file on a volume or a tape: RMS$_ACC, this status in the STV"},
+	{"SYS$OPEN", quotaBYTLM, ssExBytLm, "a file's 192 bytes: RMS$_ACC, this status in the STV (unconfirmed)"},
+	{"SYS$CREATE", quotaBYTLM, ssExBytLm, "a file's 192 bytes: RMS$_ACC, this status in the STV (unconfirmed)"},
+	{"SYS$QIO", quotaFILLM, ssExQuota, "a file accessed on a channel: the IOSB's status (unconfirmed)"},
 }
 
 // chargeStatus returns the status that service's check of q returns when
@@ -264,6 +279,39 @@ func (env *Environment) chargeBytes(service string, n uint32, noWait bool) uint3
 
 	return ioResourceWait
 }
+
+// chargeFile is the check made before a file is opened for the process:
+// 0 if its job has one left of the open file limit and the bytes that
+// an open file takes of the byte limit, else the system status that says
+// which is used up. RMS asks through it for $OPEN and $CREATE (and
+// reports RMS$_ACC with the status in the STV), DCL for its OPEN
+// command, a command procedure, and an /OUTPUT file, the image
+// activator for an image's file, and the disk and tape drivers for a
+// file accessed on a channel. The open file then holds both charges
+// (outstandingFiles, bytesOffLimit).
+//
+// service names the registry's rows: "SYS$OPEN" for RMS and for DCL, and
+// "SYS$QIO" for a file that a program accesses on a channel itself
+// (IO$_ACCESS or IO$_CREATE with IO$M_ACCESS), whose status is the
+// request's, in the IOSB.
+func (env *Environment) chargeFile(service string) uint32 {
+	if env.remainingFiles() == 0 {
+		return chargeStatus(service, quotaFILLM)
+	}
+
+	if env.remainingBytes() < openFileBytes {
+		return chargeStatus(service, quotaBYTLM)
+	}
+
+	return 0
+}
+
+// openFileQuota is chargeFile as RMS asks it (rms.Context.FileQuota).
+func (env *Environment) openFileQuota() uint32 { return env.chargeFile("SYS$OPEN") }
+
+// ChargeFile is chargeFile for DCL, which opens a command procedure's
+// file and its OPEN command's files for the process (dclshell).
+func (env *Environment) ChargeFile() uint32 { return env.openFileQuota() }
 
 // Sizes of the byte limit's charges, from VMS 7.1's counts
 // (testdata/quo212).

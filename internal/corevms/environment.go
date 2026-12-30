@@ -479,6 +479,7 @@ func (env *Environment) rmsContext() *rms.Context {
 		Waker:           lockWaker{env},
 		Clock:           env.Clock,
 		CanLock:         func() bool { return env.remainingLocks() > 0 },
+		FileQuota:       env.openFileQuota,
 
 		AssignFileChannel: env.assignFileChannel,
 		Credentials:       env.Credentials,

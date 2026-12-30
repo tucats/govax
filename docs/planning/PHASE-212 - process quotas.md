@@ -248,7 +248,10 @@ job's input and log. Not the terminal, a mailbox, or NL:. A file a
 program accesses by `$QIO` (IO$_ACCESS on a channel) counts too. The
 running image's own file does not (the captures' two files are the
 procedure and its output while SHOW PROCESS ran: the image's file was
-not a third; the probe confirms).
+not a third; the probe confirms). *(The probe said otherwise: an image
+of the user's holds a file, an installed one such as SHOW none, and
+DCL's procedures hold one file among them. Subtask 7's log entry has
+what was built.)*
 
 ## The probe (`testdata/quo212`)
 
@@ -319,7 +322,7 @@ extended.
 6. **BYTLM** (done 2026-12-29). A temporary mailbox's charge to its job, limit and count
    (gap 6); a pending buffered request's; `$BRKTHRU`'s;
    `SS$_EXBYTLM`; the cost measured (Decision 1).
-7. **FILLM.** The open files of a job counted (Decision 6); `$OPEN` and
+7. **FILLM** (done 2026-12-29). The open files of a job counted (Decision 6); `$OPEN` and
    `$CREATE` refused at the limit, DCL's OPEN with them; `run174`'s
    QLOW as VMS had it.
 8. **CPULM and JTQUOTA.** Any process past its CPU limit ended with
@@ -619,7 +622,54 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     `TestQIOWaitsForBytes`; `TestQuotaCounts` has the mailbox's and the
     files' bytes.
 
+- **Subtask 7** done: FILLM, the job's.
+  - **What is a file** (`outstandingFiles`), set by VMS's counts:
+    - an entry of a process's RMS file table on a volume or a tape, as
+      before;
+    - **the running image's file**, which Decision 6 had left out. VMS
+      showed FIL 299 and 192 bytes gone in a program of the user's at a
+      quiet terminal (AA), and nothing held by SHOW, an installed image
+      (D3). `StartImage` marks the process (`Process.imageFile`) unless
+      the image is on the known file list, and rundown clears it;
+    - **one file for DCL's command procedures**, however deep: the
+      procedure entry, a stream, counts while an `@` procedure runs
+      (`rms.PermanentEntry.SetFile`, dclshell's `noteProcedureFile`),
+      and not for a batch job's or a detached process's own input, which
+      is a file already. VMS: one file at both levels of D3; three in
+      D8's `@` (input, log, procedure);
+    - a host file or a tape file that DCL's OPEN opened
+      (`PermanentOptions.File`);
+    - a file accessed on a channel, on a disk or a tape (`channel.acp`,
+      `channel.tape`: IO$_ACCESS and IO$_CREATE with IO$M_ACCESS, RMS's
+      user file open), Decision 6's "by `$QIO`".
+  - **The check** (`chargeFile(service)`: one file left, and a file's
+    192 bytes; five rows of the registry). The disk and tape drivers ask
+    before they access a file on a channel, and the status is the
+    request's, in the IOSB. RMS asks through `rms.Context.FileQuota`
+    before it accesses a file on a volume or a tape (`fileQuota`, in
+    `openFID`, `createOnVolume` before anything is made or replaced,
+    the tape opens, and DCL's creates), and reports RMS$_ACC with the
+    status in the STV: VMS's answer to the probe's LF. DCL's OPEN and a
+    process's `/OUTPUT` file pass it (`DCLAccess.FileQuota`); `@` asks
+    before the first procedure, and the image activator before a user's
+    image. Messages: OPENOUT or OPENIN, `-RMS-E-ACC`, `-SYSTEM-F-EXQUOTA`
+    (dclcmd's `secondaryShown` has RMS$_ACC now).
+  - *Unconfirmed:* SS$_EXBYTLM in the STV for a job without the 192
+    bytes; `@`'s and RUN's messages at the limit; SS$_EXQUOTA as the
+    IOSB's status of an IO$_ACCESS.
+  - **Not counted:** a file that a utility written in Go opens while it
+    runs (the non-goal); HFSRTL's host files; the files of a process's
+    start (`ppfstart.go`) are counted and not refused.
+  - **`run174`'s QLOW** stays a listed difference. At FILLM 2 and BYTLM
+    1024 govax's DETINFO has its image's file and its report's, 384
+    bytes, and writes the report. What stopped VMS's is unknown: QLOW
+    sets every quota to 1 or 0, the paging file's among them.
+  - At govax the probe's file counts now equal VMS's in every case: AA,
+    FI, LF (40 opens; 9 in D8's process), D2 to D9.
+  - `TestFileChargesHeld` and `TestChannelFileCounts` (corevms),
+    console's `TestFileLimitAtDCL`, the registry's `fileAtLimit`.
+
 ## Where things stand
 
-Subtasks 1 to 6 of 11 done, and the probe run at VMS. Next: subtask 7,
-FILLM.
+Subtasks 1 to 7 of 11 done, and the probe run at VMS. Next: subtask 8,
+CPULM and JTQUOTA.

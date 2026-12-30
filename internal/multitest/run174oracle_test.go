@@ -326,7 +326,7 @@ func init() {
 		"R03#4 R04#4 Q04#9 Q04#11")
 	run174Differ(d, "JPI$_PRI, and the creator's BYTLM and TQLM, of which VMS's SYSTEM had used some",
 		"Q02#8")
-	run174Differ(d, "QLOW: at PQL_M's minimums VMS's process wrote no report (it couldn't open its file); govax charges no FILLM or BYTLM, and its report is there",
+	run174Differ(d, "QLOW: at PQL_M's minimums VMS's process wrote no report, for a reason the probe doesn't show; govax's has room in FILLM 2 and BYTLM 1024 for its image and its report (Phase 212), and its report is there",
 		"Q03#4 T01#5 T01#13")
 	run174Differ(d, "/DUMP writes no DETINFO.DMP",
 		"P07#15")

@@ -585,6 +585,12 @@ var secondaryShown = map[uint32]bool{
 	// "-RMS-E-FND, ACP file or directory lookup failed", then
 	// "-SYSTEM-F-ABORT, abort" (testdata/rms200b's third run).
 	vmsdef.Symbols["RMS$_FND"]: true,
+
+	// The file system refused the access for the reason in the STV: a
+	// job with no file left of its open file limit is "-RMS-E-ACC, ACP
+	// file access failed" over "-SYSTEM-F-EXQUOTA, process quota
+	// exceeded".
+	vmsdef.Symbols["RMS$_ACC"]: true,
 }
 
 // tapeVolumeAborted is the name of the file a command looked for on a

@@ -9245,6 +9245,26 @@ following items against the quotas:
 - the I/O requests of the process that are waiting to complete
 - the locks, subprocesses, open files, and timer requests of the job
 
+The open files of a job are the following:
+
+- each file that a program opens with the `$OPEN` or `$CREATE` service
+- each file that a program accesses on a channel with the `IO$_ACCESS`
+  or `IO$_CREATE` function of the `$QIO` service
+- each file that the OPEN command opens
+- the output file of a process or of a command procedure
+- one file for the command procedures that DCL is running, however
+  deeply they are nested
+- the image file of each program that is running, unless the image is
+  installed
+
+When the job has no open file left, the `$OPEN` and `$CREATE` services
+fail with the `RMS$_ACC` status and return the `SS$_EXQUOTA` status in
+the `FAB$L_STV` field. A `$QIO` request that accesses a file completes
+with the `SS$_EXQUOTA` status in the I/O status block. The OPEN command,
+the `@` command, and the RUN command report the `RMS$_ACC` and
+`SS$_EXQUOTA` conditions. A file that a govax utility
+such as COPY opens while it runs is not counted.
+
 govax enforces the AST quota and the timer queue entry quota. When no
 AST remains, a system service that requests one fails with the
 `SS$_EXQUOTA` status or, for the newer services such as `$GETDVI`, the

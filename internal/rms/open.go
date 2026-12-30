@@ -299,6 +299,11 @@ func openFID(ctx *Context, fac, shr byte, device string, vol *volume.Volume, fid
 		return 0, ctx.denied(), nil
 	}
 
+	// The job needs one left of its open file limit.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return 0, sts, nil
+	}
+
 	mode := accessMode(fac, shr)
 
 	claim := ctx.Mounts.claimOpen(device, fileIDFrom(fid), fac, shr, ctx.PID)

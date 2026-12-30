@@ -112,9 +112,11 @@ func (env *Environment) openRecordFile(out *processOutput) *outputFile {
 	// An existing file is opened at its end; only when there's none is one
 	// made (the LIB$ manual's LIB$PUT_OUTPUT; VMS 7.1 put STR113's second
 	// run after its first in STR113.TXT;1, testdata/err113).
-	file, err := env.Session.OpenDCLFile(loc, rms.DCLAccess{Append: true, ShareRead: true})
+	file, err := env.Session.OpenDCLFile(loc, rms.DCLAccess{Append: true, ShareRead: true, FileQuota: env.openFileQuota})
 	if err != nil {
-		file, err = env.Session.OpenDCLFile(loc, rms.DCLAccess{Write: true, ShareRead: true, Variable: true})
+		file, err = env.Session.OpenDCLFile(loc, rms.DCLAccess{
+			Write: true, ShareRead: true, Variable: true, FileQuota: env.openFileQuota,
+		})
 	}
 
 	if err != nil {

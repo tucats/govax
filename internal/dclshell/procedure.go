@@ -602,7 +602,36 @@ func (c *Interpreter) runProcedure(cmd procedureCommand, dispatch func(string) e
 
 	source.plain = cmd.plain
 
+	// DCL's entry for the procedures that it runs is one of the job's
+	// open files, one however deep they call each other
+	// (noteProcedureFile). The first of them makes it one, so the job
+	// needs one left of its open file limit: without it VMS's DCL can't
+	// open the procedure (unconfirmed: the message is the one for any
+	// procedure that DCL can't open, over RMS$_ACC and the quota's
+	// status).
+	if !source.plain && c.procedureDepth() == 0 {
+		if st := c.fileQuota(); st != 0 {
+			if source.ownsFile && source.file != nil {
+				_ = source.file.Close()
+			}
+
+			return procedureExit{}, procedureNotFound(&rms.DCLFileError{Name: source.name, Status: rmsACC, STV: st})
+		}
+	}
+
 	return c.runLevel(source, cmd, dispatch)
+}
+
+// fileQuota asks whether the process's job may have one more file open:
+// 0, or the status that says which quota is used up
+// (corevms.Environment.ChargeFile). A console with no process has no
+// limit.
+func (c *Interpreter) fileQuota() uint32 {
+	if env := c.currentEnvironment(); env != nil {
+		return env.ChargeFile()
+	}
+
+	return 0
 }
 
 // runLevel runs the lines of source, a procedure or a CALL subroutine,
@@ -658,6 +687,7 @@ func (c *Interpreter) runLevel(source *procedureSource, cmd procedureCommand, di
 
 	c.levels = append(c.levels, level)
 	c.dclSymbols.push()
+	c.noteProcedureFile()
 
 	// SYS$INPUT and SYS$OUTPUT name them (dclppf.go).
 	c.defineProcedureNames()
@@ -986,6 +1016,7 @@ func (c *Interpreter) endLevel(level *commandLevel) error {
 	// The procedure entry closes with the last procedure, and the names
 	// are the outer level's again (dclppf.go).
 	inputErr := c.closeProcedureInput()
+	c.noteProcedureFile()
 	c.defineProcedureNames()
 
 	if source := level.source; source.ownsFile {

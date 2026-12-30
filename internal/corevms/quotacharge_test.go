@@ -12,14 +12,17 @@ import (
 	"github.com/tucats/govax/internal/registers"
 	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/sched"
+	"github.com/tucats/govax/internal/vmsdef"
 )
 
 // quotaCheckCall matches a service's check of a quota in the sources:
 // env.chargeAST("SYS$NAME"), and the other quotas' functions.
-var quotaCheckCall = regexp.MustCompile(`\.(chargeAST|chargeTimer|chargeBytes)\("(SYS\$[A-Z_]+)"[,)]`)
+var quotaCheckCall = regexp.MustCompile(`\.(chargeAST|chargeTimer|chargeBytes|chargeFile)\("(SYS\$[A-Z_]+)"[,)]`)
 
 // checkQuota is the quota that each check function asks about.
-var checkQuota = map[string]quota{"chargeAST": quotaASTLM, "chargeTimer": quotaTQELM, "chargeBytes": quotaBYTLM}
+var checkQuota = map[string]quota{
+	"chargeAST": quotaASTLM, "chargeTimer": quotaTQELM, "chargeBytes": quotaBYTLM, "chargeFile": quotaFILLM,
+}
 
 // quotaLeft sets what is left of a quota in env's process to n, 0 or 1,
 // by holding one of the resource and setting the limit beside it. One
@@ -59,6 +62,103 @@ var quotaLeft = map[quota]func(env *Environment, n uint32){
 	quotaBYTLM: func(env *Environment, n uint32) {
 		env.Process.ResourceWaitDisabled = true
 		env.Process.Job.Pooled.BYTLM = env.bytesOffLimit() + env.outstandingBytes() + n*4096
+	},
+	// The open file limit: the files that are open, and n more.
+	quotaFILLM: func(env *Environment, n uint32) {
+		env.Process.Job.Pooled.FILLM = env.outstandingFiles() + n
+	},
+}
+
+// quotaFAB is where fileAtLimit's calls build their FAB, and
+// quotaVolumes the test processes that have the volume mounted and the
+// file TEST.DAT on it.
+const (
+	quotaFAB     = 0x1000
+	quotaFNA     = 0x1100
+	quotaArgList = 0x8000
+)
+
+var quotaVolumes = map[*Environment]bool{}
+
+// quotaFile makes sure that env has a volume on DUA0 with TEST.DAT on
+// it, closed, whatever its quotas are: the file is made with the limits
+// out of the way.
+func quotaFile(t *testing.T, env *Environment) {
+	t.Helper()
+
+	if quotaVolumes[env] {
+		return
+	}
+
+	quotaVolumes[env] = true
+	t.Cleanup(func() { delete(quotaVolumes, env) })
+
+	job := env.Process.Job
+	saved := job.Pooled
+
+	job.Pooled.FILLM, job.Pooled.BYTLM = 100, 32768
+	defer func() { job.Pooled = saved }()
+
+	newMountedVolumeFixture(t, env)
+	newDiskFAB(t, env, quotaFAB, quotaFNA, testFacPut)
+
+	if r0 := callService(t, env, testPCSysCreate, quotaArgList, []uint32{quotaFAB}); !rmsSuccess(r0) {
+		t.Fatalf("SYS$CREATE of the test's file: %#x", r0)
+	}
+
+	if r0 := callService(t, env, testPCSysClose, quotaArgList, []uint32{quotaFAB}); !rmsSuccess(r0) {
+		t.Fatalf("SYS$CLOSE of the test's file: %#x", r0)
+	}
+}
+
+// fileService calls an RMS service that opens TEST.DAT and returns what
+// says why it failed: the FAB's STV when the status is RMS$_ACC, which is
+// where a quota's status is, and the status otherwise.
+func fileService(t *testing.T, env *Environment, pc uint32, fac byte) uint32 {
+	t.Helper()
+
+	quotaFile(t, env)
+	newDiskFAB(t, env, quotaFAB, quotaFNA, fac)
+
+	r0 := callService(t, env, pc, quotaArgList, []uint32{quotaFAB})
+	if r0 != vmsdef.Symbols["RMS$_ACC"] {
+		return r0
+	}
+
+	stv, err := env.mem.LoadLongword(env.cpu, quotaFAB+vmsdef.Symbols["FAB$L_STV"])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return stv
+}
+
+// fileAtLimit calls an RMS service of the registry so that it opens a
+// file.
+var fileAtLimit = map[string]func(t *testing.T, env *Environment, a *arena) uint32{
+	"SYS$OPEN": func(t *testing.T, env *Environment, _ *arena) uint32 {
+		return fileService(t, env, testPCSysOpen, testFacGet)
+	},
+	"SYS$CREATE": func(t *testing.T, env *Environment, _ *arena) uint32 {
+		return fileService(t, env, testPCSysCreate, testFacPut)
+	},
+	// IO$_ACCESS of the file on a channel: the status is the IOSB's.
+	"SYS$QIO": func(t *testing.T, env *Environment, a *arena) uint32 {
+		quotaFile(t, env)
+
+		if _, found := env.Devices.Find("DUA0"); !found {
+			defineTestDevice(env, "DUA0", iodev.DeviceClassDisk)
+		}
+
+		ch := assignCall(t, env, a, "DUA0", uint32(registers.User))
+		fibd, _ := newFIB(a, 64, 0)
+
+		r0, st, _ := diskQIO(t, env, a, ch, fnAccessOp, fibd, a.desc("TEST.DAT"))
+		if r0 != ssNormal {
+			return r0
+		}
+
+		return uint32(st)
 	},
 }
 
@@ -222,6 +322,15 @@ func TestQuotaChargesRegistry(t *testing.T) {
 			checked[key{"SYS$QIO", quotaBIOLM}] = true
 			checked[key{"SYS$QIO", quotaDIOLM}] = true
 		}
+
+		// RMS asks through its context's hook, for $OPEN and $CREATE
+		// alike, about the open file limit and a file's bytes.
+		if strings.Contains(string(src), "FileQuota:       env.openFileQuota,") {
+			for _, service := range []string{"SYS$OPEN", "SYS$CREATE"} {
+				checked[key{service, quotaFILLM}] = true
+				checked[key{service, quotaBYTLM}] = true
+			}
+		}
 	}
 
 	for k := range rows {
@@ -235,10 +344,15 @@ func TestQuotaChargesRegistry(t *testing.T) {
 		quotaASTLM: astAtLimit,
 		quotaTQELM: timerAtLimit,
 		quotaBYTLM: bytesAtLimit,
+		quotaFILLM: fileAtLimit,
 	}
 
 	for _, c := range quotaCharges {
 		call, ok := calls[c.quota][c.service]
+		if file, isFile := fileAtLimit[c.service]; isFile && c.service != "SYS$QIO" {
+			call, ok = file, true
+		}
+
 		if io, isIO := ioAtLimit[c.quota]; isIO {
 			call, ok = io, true
 		}
@@ -710,5 +824,161 @@ func TestQIOWaitsForBytes(t *testing.T) {
 
 	if st, err := write(900); st != ssNormal || err != nil {
 		t.Errorf("a write within the count, the mode off: R0 = %#x, %v", st, err)
+	}
+}
+
+// TestFileChargesHeld: what counts as one of the job's open files, and
+// what the job's open file limit refuses (quotause.go's
+// outstandingFiles, chargeFile). VMS 7.1's $OPEN past the limit was
+// RMS$_ACC with SS$_EXQUOTA in the STV, and each open file took 192
+// bytes of the byte limit (testdata/quo212, the cases FI and LF).
+func TestFileChargesHeld(t *testing.T) {
+	env, _ := fixture()
+	job := env.Process.Job
+	job.Pooled.FILLM, job.Pooled.BYTLM = 4, 32768
+
+	want := func(what string, files uint32) {
+		t.Helper()
+
+		if got := env.remainingFiles(); got != 4-files {
+			t.Errorf("%s: %d files left, want %d", what, got, 4-files)
+		}
+
+		if got, want := env.remainingBytes(), 32768-files*openFileBytes; got != want {
+			t.Errorf("%s: %d bytes left, want %d", what, got, want)
+		}
+
+		if env.byteLimit() != env.remainingBytes() {
+			t.Errorf("%s: the limit is %d and the count %d: a file takes both", what, env.byteLimit(), env.remainingBytes())
+		}
+	}
+
+	quotaFile(t, env)
+	want("nothing open", 0)
+
+	// The image's file is one, until the image is run down. A known
+	// image's isn't the process's.
+	wantR0(t, env.StartImage("DUA0:[000000]PROGRAM.EXE;1"), 0)
+	want("an image running", 1)
+
+	// DCL's entry for its command procedures is one, though a stream.
+	entry, err := env.AddPermanentStream(&rms.RecordStream{}, 0, rms.PermanentOptions{File: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want("in a command procedure", 2)
+
+	// A stream that isn't a file (a mailbox, the null device) is none.
+	other, err := env.AddPermanentStream(&rms.RecordStream{}, 0, rms.PermanentOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want("a stream that is no file", 2)
+
+	// $OPEN takes one each time, to the limit.
+	fabs := []uint32{0x2000, 0x2200, 0x2400}
+
+	open := func(fab uint32) uint32 {
+		t.Helper()
+		newDiskFAB(t, env, fab, fab+0x100, testFacGet)
+		putByte(t, env, fab+vmsdef.Symbols["FAB$B_SHR"], byte(vmsdef.Symbols["FAB$M_SHRGET"]))
+
+		return callService(t, env, testPCSysOpen, quotaArgList, []uint32{fab})
+	}
+
+	for i, fab := range fabs[:2] {
+		if r0 := open(fab); !rmsSuccess(r0) {
+			t.Fatalf("$OPEN %d: %#x", i+1, r0)
+		}
+	}
+
+	want("two files open", 4)
+
+	wantR0(t, open(fabs[2]), vmsdef.Symbols["RMS$_ACC"])
+
+	if stv, _ := env.mem.LoadLongword(env.cpu, fabs[2]+vmsdef.Symbols["FAB$L_STV"]); stv != ssExQuota {
+		t.Errorf("the refused $OPEN's STV = %#x, want SS$_EXQUOTA", stv)
+	}
+
+	// No image can start either.
+	sub := newSubprocess(t, env)
+	wantR0(t, sub.StartImage("DUA0:[000000]OTHER.EXE;1"), ssExQuota)
+
+	if sub.Process.ImageName != "" {
+		t.Errorf("the refused image is named %q", sub.Process.ImageName)
+	}
+
+	// $CLOSE gives one back, and the $OPEN goes through.
+	if r0 := callService(t, env, testPCSysClose, quotaArgList, []uint32{fabs[1]}); !rmsSuccess(r0) {
+		t.Fatalf("$CLOSE: %#x", r0)
+	}
+
+	want("one closed", 3)
+
+	if r0 := open(fabs[2]); !rmsSuccess(r0) {
+		t.Errorf("$OPEN after the close: %#x", r0)
+	}
+
+	// Image rundown closes the image's files and gives its own back; the
+	// process-permanent entries stay until they are closed.
+	env.ImageRundown()
+	want("the image run down", 1)
+
+	_ = other
+
+	if _, err := env.files.ClosePermanent(entry.IFI()); err != nil {
+		t.Fatal(err)
+	}
+
+	want("the procedure done", 0)
+
+	// A file's 192 bytes: a job without them can't open one. The status
+	// is govax's choice.
+	job.Pooled.BYTLM = 100
+	wantR0(t, open(fabs[0]), vmsdef.Symbols["RMS$_ACC"])
+
+	if stv, _ := env.mem.LoadLongword(env.cpu, fabs[0]+vmsdef.Symbols["FAB$L_STV"]); stv != ssExBytLm {
+		t.Errorf("the STV of the $OPEN without bytes = %#x, want SS$_EXBYTLM", stv)
+	}
+}
+
+// TestChannelFileCounts: a file that a program accesses on a channel
+// itself (IO$_ACCESS with IO$M_ACCESS) is one of the job's open files
+// until the channel deaccesses it or is deassigned.
+func TestChannelFileCounts(t *testing.T) {
+	env, a, ch := diskFixture(t, true)
+	limit := env.Process.Job.Pooled.FILLM
+
+	access := func(ch uint32) {
+		t.Helper()
+
+		fibd, _ := newFIB(a, 64, 0)
+		if r0, st, _ := diskQIO(t, env, a, ch, fnAccessOp, fibd, a.desc("data.bin")); r0 != ssNormal || st != ssNormal {
+			t.Fatalf("IO$_ACCESS = %#x, IOSB %#x", r0, st)
+		}
+	}
+
+	access(ch)
+
+	if got := env.remainingFiles(); got != limit-1 {
+		t.Errorf("%d files left with one accessed, want %d", got, limit-1)
+	}
+
+	if r0, st, _ := diskQIO(t, env, a, ch, vmsdef.Symbols["IO$_DEACCESS"]); r0 != ssNormal || st != ssNormal {
+		t.Fatalf("IO$_DEACCESS = %#x, IOSB %#x", r0, st)
+	}
+
+	if got := env.remainingFiles(); got != limit {
+		t.Errorf("%d files left after the deaccess, want %d", got, limit)
+	}
+
+	// $DASSGN gives the file back too.
+	access(ch)
+	wantR0(t, callLNM(t, env, serviceSysDassgn, ch), ssNormal)
+
+	if got := env.remainingFiles(); got != limit {
+		t.Errorf("%d files left after $DASSGN, want %d", got, limit)
 	}
 }

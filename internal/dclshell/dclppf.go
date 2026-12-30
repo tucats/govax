@@ -67,6 +67,23 @@ func (c *Interpreter) openProcedureInput() error {
 	return nil
 }
 
+// procedureDepth is how many command procedures deep DCL is, as
+// F$ENVIRONMENT("DEPTH") counts: a batch job's or a detached process's
+// own input isn't one.
+func (c *Interpreter) procedureDepth() int { return c.CommandLevel() - c.batchBase }
+
+// noteProcedureFile tells the procedure entry whether it is one of the
+// job's open files now: it is while a procedure that @ started runs.
+// VMS 7.1 counted one file for a procedure and no more for one that it
+// called, and in a detached process the input, the log, and one for a
+// procedure that the input called (testdata/quo212, the cases D3 and
+// D8). It is called when a command level starts or ends.
+func (c *Interpreter) noteProcedureFile() {
+	if c.procedureInput != nil {
+		c.procedureInput.SetFile(c.procedureDepth() > 0)
+	}
+}
+
 // procedureData returns the procedure entry's record source for shell's
 // DCL: the next data record of its innermost level. A debugger command
 // procedure's level has no data records.

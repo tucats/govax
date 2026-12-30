@@ -540,6 +540,12 @@ func createOnVolume(ctx *Context, fabAddr uint32, fac byte, p parsedName, cif bo
 		return 0, found, false, nil, ctx.denied(), 0, nil
 	}
 
+	// The job needs one left of its open file limit, before anything is
+	// made or replaced.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return 0, found, false, nil, sts, 0, nil
+	}
+
 	if version == 0 || fopIn&fopMXV != 0 {
 		next, err := dir.NextVersion(name)
 		if err != nil {

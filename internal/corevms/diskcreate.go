@@ -75,6 +75,13 @@ func diskCreate(env *Environment, req *ioRequest) (ioStatus, uint32) {
 		return ioStatus{status: ssFilAlrAcc}, 0
 	}
 
+	// A file accessed on the channel is one of the job's open files.
+	if access {
+		if st := env.chargeFile("SYS$QIO"); st != 0 {
+			return ioStatus{status: st}, 0
+		}
+	}
+
 	if !req.modified(ioModCreate) {
 		if req.modified(ioModDelete) {
 			// Only a new file can be made temporary.

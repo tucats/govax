@@ -245,6 +245,8 @@ func (t *FileTable) AddDCLFile(f *DCLFile, fac byte, opts PermanentOptions) (*Pe
 			Done: func() { _ = f.Close() },
 		}
 
+		opts.File = true
+
 		return t.AddPermanent(&FileHandle{Device: stream, Access: fac}, opts)
 	}
 
@@ -268,6 +270,8 @@ func (t *FileTable) AddDCLFile(f *DCLFile, fac byte, opts PermanentOptions) (*Pe
 		if opts.Characteristics == 0 {
 			opts.Characteristics = fileDevChar(fac)
 		}
+
+		opts.File = true
 
 		return t.AddPermanent(&FileHandle{Device: stream, Access: fac}, opts)
 	}

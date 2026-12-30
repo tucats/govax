@@ -89,6 +89,13 @@ type DCLAccess struct {
 	// between them (VMS 7.1's count was 1, testdata/sel139's A02 and
 	// A03), so the close counts no revision of its own.
 	Continued bool
+
+	// FileQuota, if set, is asked before a file on a volume or a tape is
+	// accessed: whether the process's job may have one more file open
+	// (Context.FileQuota). DCL's OPEN command and a process's /OUTPUT
+	// file set it; a utility that is Go, which opens its files without
+	// RMS's services, doesn't.
+	FileQuota func() uint32
 }
 
 // recordAttributes are the record attributes of a file the open makes
@@ -206,10 +213,18 @@ func (s *Session) OpenDCLFile(loc FileLocation, a DCLAccess) (*DCLFile, error) {
 	ctx := &Context{
 		Mounts: s.Mounts, Logicals: s.Logicals, Session: s, Files: NewFileTable(nil),
 		Locks: a.Locks.Manager, PID: a.Locks.PID, CanLock: a.Locks.CanLock,
+		FileQuota: a.FileQuota,
 	}
 
 	fail := func(name string, sts uint32) (*DCLFile, error) {
-		return nil, newDCLFileError(name, sts)
+		e := newDCLFileError(name, sts)
+
+		// A file that the job's quota refused: the quota's status.
+		if stv := ctx.failureSTV(sts); sts == rmsAccessFailed && stv != 0 {
+			e.STV = stv
+		}
+
+		return nil, e
 	}
 
 	names, sts := ctx.expandName(nameInputs{Primary: loc.Name, Default: ".DAT"})
@@ -398,6 +413,11 @@ func createDCLFile(ctx *Context, fac, shr byte, attr ondisk.RecAttr, p parsedNam
 
 	if createAllowed(ctx.creator(ExplicitProfile{}), vol, dir, name, version) != nil {
 		return nil, found, ctx.denied()
+	}
+
+	// The job needs one left of its open file limit.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return nil, found, sts
 	}
 
 	if version == 0 {
@@ -722,6 +742,13 @@ type hostDCLFile struct {
 // openers for its access and lets them do what its /SHARE says, as a
 // volume file's does: a conflict is RMS$_FLK.
 func (s *Session) openHostDCLFile(path string, a DCLAccess) (*DCLFile, error) {
+	// The job needs one left of its open file limit (DCLAccess.FileQuota).
+	if a.FileQuota != nil {
+		if stv := a.FileQuota(); stv != 0 {
+			return nil, &DCLFileError{Name: QuoteHost(path), Status: rmsAccessFailed, STV: stv}
+		}
+	}
+
 	fac := a.fac()
 
 	mode := hfs.ModeRead

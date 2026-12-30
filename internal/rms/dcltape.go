@@ -26,6 +26,11 @@ func (ctx *Context) openDCLTape(p parsedName, key string, a DCLAccess) (*DCLFile
 		return nil, rmsWildcardError
 	}
 
+	// The job needs one left of its open file limit.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return nil, sts
+	}
+
 	fac := a.fac()
 
 	var (

@@ -136,6 +136,12 @@ type PermanentOptions struct {
 	// entry reports in place of its stream's kind's: a command
 	// procedure's data records are a disk file's on VMS.
 	Characteristics uint32
+
+	// File says the entry is a file for the job's open file limit though
+	// its records come through a stream (FileTable.OpenFiles): a host
+	// file or a tape file that DCL opened. DCL's entry for the command
+	// procedures that it runs is one while a procedure runs (SetFile).
+	File bool
 }
 
 // PermanentEntry is one process-permanent file: its stream and what the
@@ -163,6 +169,15 @@ type PermanentEntry struct {
 // IFI is the entry's word as its equivalence string carries it.
 func (e *PermanentEntry) IFI() uint16 {
 	return ppfWord(e.index, e.options.RAT)
+}
+
+// SetFile says whether the entry is a file for the job's open file limit
+// from now on (PermanentOptions.File). DCL's entry for its command
+// procedures is one while a procedure that @ started runs, and not while
+// the only level is a batch job's or a detached process's own input,
+// which is a file of its own.
+func (e *PermanentEntry) SetFile(file bool) {
+	e.options.File, e.handle.streamFile = file, file
 }
 
 // EquivalenceString is the string a logical name naming the entry is
@@ -207,6 +222,10 @@ func (t *FileTable) AddPermanent(h *FileHandle, opts PermanentOptions) (*Permane
 	}
 
 	e := &PermanentEntry{index: index, stream: stream, handle: h, options: opts}
+
+	if opts.File {
+		h.streamFile = true
+	}
 
 	switch {
 	case h.IsConsole():

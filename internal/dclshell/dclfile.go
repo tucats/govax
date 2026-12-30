@@ -724,6 +724,10 @@ func (c *Interpreter) openDCLFile(spec string, host bool, access rms.DCLAccess) 
 
 	access.Command = true
 
+	// The file is one of the job's open files: OPEN is refused when the
+	// job has none left of its open file limit.
+	access.FileQuota = c.fileQuota
+
 	f, err := c.ContainerSession.OpenDCLFile(loc, access)
 	if err != nil {
 		return nil, err
@@ -881,6 +885,10 @@ func openFailure(fe *rms.DCLFileError, access rms.DCLAccess) error {
 
 	return vmserrors.ConditionError{Status: fe.Status | stsInhibitMsg, Text: text}
 }
+
+// rmsACC is RMS$_ACC, "ACP file access failed": RMS's status for a file
+// that the job's open file limit refused, the quota's status with it.
+var rmsACC = vmsdef.Symbols["RMS$_ACC"]
 
 // closeCommand is CLOSE[/ERROR=label][/[NO]LOG] logical-name.
 func (c *Interpreter) closeCommand(r *dcl.Result) error {

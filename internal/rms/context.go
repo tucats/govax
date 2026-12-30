@@ -172,6 +172,17 @@ type Context struct {
 	// is RMS$_EXENQLM. nil: no limit.
 	CanLock func() bool
 
+	// FileQuota, if set, is asked before the process opens or creates a
+	// file: whether its job may have one more file open. It returns 0,
+	// or the system status that says which quota is used up (SS$_EXQUOTA
+	// for the open file limit, FILLM), and the open is then RMS$_ACC
+	// with that status in FAB$L_STV (fileQuota). nil: no limit.
+	FileQuota func() uint32
+
+	// quotaSTV is the status FileQuota gave with an RMS$_ACC, for
+	// failureSTV to report.
+	quotaSTV uint32
+
 	// AssignFileChannel, if set, assigns the process a channel to device
 	// with the file f accessed on it (nil: a device that holds no files),
 	// for a user file open (FAB$V_UFO, ufo.go), returning the channel's

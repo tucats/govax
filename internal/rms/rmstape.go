@@ -334,6 +334,11 @@ func (ctx *Context) createTape(fab, nam uint32, p parsedName, key string, fac by
 		PrintControlKept: true,
 	}
 
+	// The job needs one left of its open file limit.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return fabStatus(ctx, fab, sts, ctx.failureSTV(sts))
+	}
+
 	t, info, sts, stv := ctx.createTapeRecords(key, c)
 	if sts != 0 {
 		return fabStatus(ctx, fab, sts, stv)
@@ -474,6 +479,11 @@ func (ctx *Context) openTape(fab, nam uint32, p parsedName, key string, fac byte
 // fac: to read from its start, or with FAC PUT to write after its end.
 func (ctx *Context) openTapeFile(fab, nam uint32, p parsedName, n TapeName, e TapeEntry, fac byte, chain []xabEntry, status uint32) (uint32, error) {
 	fac = facAccess(fac, facGet)
+
+	// The job needs one left of its open file limit.
+	if sts := ctx.fileQuota(); sts != 0 {
+		return fabStatus(ctx, fab, sts, ctx.failureSTV(sts))
+	}
 
 	t, sts, stv, wait := ctx.openTapeRecords(n, e, fac&facPut != 0)
 	if wait != nil {

@@ -52,6 +52,11 @@ type FileHandle struct {
 	// (recdevice.go). Check IsRecordDevice.
 	Device RecordDevice
 
+	// streamFile says a stream (Device) is a file all the same, for the
+	// job's open file limit: a process-permanent entry made with
+	// PermanentOptions.File.
+	streamFile bool
+
 	// tape is set only for a file on a labeled tape (rmstape.go). Check
 	// IsTape.
 	tape *tapeRecords
@@ -237,18 +242,20 @@ func (t *FileTable) Release(ifi uint16) {
 }
 
 // OpenFiles returns the table's entries that are files: an image's files
-// and the process-permanent ones, on a volume, a tape, or the host. The
-// terminal and a record device (a mailbox, the null device) aren't
-// files. They are what a job's open file limit, FILLM, counts
-// (corevms's quotause.go). An entry appears once, though a permanent
-// entry and an image's may share a stream.
+// on a volume or a tape, and the process-permanent files, among them the
+// streams that are files (PermanentOptions.File: DCL's command procedure
+// entry, a host or tape file that DCL opened). The terminal and a record
+// device (a mailbox, the null device) aren't files. They are what a
+// job's open file limit, FILLM, counts (corevms's quotause.go). An entry
+// appears once, though a permanent entry and an image's may share a
+// stream.
 func (t *FileTable) OpenFiles() []*FileHandle {
 	seen := map[*FileHandle]bool{}
 
 	var files []*FileHandle
 
 	add := func(h *FileHandle) {
-		if h == nil || seen[h] || h.IsConsole() || h.Device != nil {
+		if h == nil || seen[h] || !h.countsAsFile() {
 			return
 		}
 
@@ -268,6 +275,13 @@ func (t *FileTable) OpenFiles() []*FileHandle {
 	return files
 }
 
+// countsAsFile reports whether h is a file for the job's open file
+// limit: not the terminal, and not a record device's stream unless the
+// stream is a file's (streamFile).
+func (h *FileHandle) countsAsFile() bool {
+	return !h.IsConsole() && (h.Device == nil || h.streamFile)
+}
+
 // CountOpenFiles is len(t.OpenFiles()) without the list: a job's byte
 // limit is asked about at each terminal transfer (corevms's
 // chargeBytes), so the count allocates nothing while the table has few
@@ -281,7 +295,7 @@ func (t *FileTable) CountOpenFiles() int {
 	n := 0
 
 	add := func(h *FileHandle) bool {
-		if h == nil || h.IsConsole() || h.Device != nil {
+		if h == nil || !h.countsAsFile() {
 			return true
 		}
 
