@@ -78,7 +78,11 @@ func main() {
 	app.MakePrivate("format")
 	app.MakePrivate("quiet")
 
-	// "--log host" and --log-file (hostreport.go).
+	// --log and --log-file still work, for govax's developers ("--log
+	// host", hostreport.go), but "govax -h" and the manuals leave them out.
+	app.MakePrivate("log")
+	app.MakePrivate("log-file")
+
 	defineHostLogger()
 
 	// The vax. keys "govax config set" may set, and their values.
