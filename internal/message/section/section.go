@@ -153,6 +153,11 @@ func Kind(b []byte) (int, error) {
 // Parse trusts nothing in b. Any size or offset that does not lie within the
 // section is an error that wraps ErrFormat, and so is an index whose codes
 // do not ascend.
+//
+// The names and texts of the result share one copy of the section's bytes.
+// Nothing stops the index of a section from naming one record for every
+// code, so a copy of the text for each message could cost many times the
+// section's size.
 func Parse(b []byte) (*Section, error) {
 	kind, err := Kind(b)
 	if err != nil {
@@ -176,7 +181,7 @@ func Parse(b []byte) (*Section, error) {
 	// len(b) serves for every offset.
 	b = b[:size]
 
-	p := indexReader{b: b}
+	p := indexReader{b: b, text: string(b)}
 	if err := p.block(binary.LittleEndian.Uint32(b[8:]), 0, 0); err != nil {
 		return nil, err
 	}
@@ -193,6 +198,10 @@ func Parse(b []byte) (*Section, error) {
 type indexReader struct {
 	b        []byte
 	messages []Message
+
+	// text is one copy of b as a string. Each message's name and text is
+	// a part of it, which costs no copy of its own.
+	text string
 
 	// blocks counts the index blocks read so far. A section cannot hold
 	// more blocks than its size divided by a block's header, so a higher
@@ -246,7 +255,7 @@ func (p *indexReader) block(off, after uint32, depth int) error {
 			return fmt.Errorf("%w: code %08X follows %08X", ErrFormat, code, p.messages[n-1].Code)
 		}
 
-		m, err := parseRecord(p.b, target)
+		m, err := parseRecord(p.b, p.text, target)
 		if err != nil {
 			return err
 		}
@@ -258,8 +267,9 @@ func (p *indexReader) block(off, after uint32, depth int) error {
 	return nil
 }
 
-// parseRecord reads the message record at offset off of section b.
-func parseRecord(b []byte, off uint32) (Message, error) {
+// parseRecord reads the message record at offset off of section b. text is
+// b as a string, and the record's name and text are parts of it.
+func parseRecord(b []byte, text string, off uint32) (Message, error) {
 	// The shortest record has its header and two empty counted strings.
 	const shortest = recordHeader + 2
 
@@ -276,21 +286,28 @@ func parseRecord(b []byte, off uint32) (Message, error) {
 	// and cannot reach into the next record.
 	r := b[off : off+size]
 
-	name, rest, ok := counted(r[recordHeader:])
-	if !ok {
+	// The name is a counted string after the record's header, and the
+	// text is a counted string after the name. Each is taken from text by
+	// its place in the section.
+	nameAt := recordHeader + 1
+	if len(r) < nameAt || len(r) < nameAt+int(r[recordHeader]) {
 		return Message{}, fmt.Errorf("%w: message record at %d: its name", ErrFormat, off)
 	}
 
-	text, _, ok := counted(rest)
-	if !ok {
+	nameEnd := nameAt + int(r[recordHeader])
+
+	textAt := nameEnd + 1
+	if len(r) < textAt || len(r) < textAt+int(r[nameEnd]) {
 		return Message{}, fmt.Errorf("%w: message record at %d: its text", ErrFormat, off)
 	}
 
+	textEnd := textAt + int(r[nameEnd])
+
 	return Message{
-		Name:      name,
+		Name:      text[int(off)+nameAt : int(off)+nameEnd],
 		FAOCount:  r[5],
 		UserValue: r[6],
-		Text:      text,
+		Text:      text[int(off)+textAt : int(off)+textEnd],
 	}, nil
 }
 

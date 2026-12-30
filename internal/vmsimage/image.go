@@ -423,7 +423,13 @@ type MessageVector struct {
 // marked as a vector (ISD$V_VECTOR) and has blocks in the file. A vector
 // of another kind, such as a privileged shareable image's entry points, is
 // passed over.
+//
+// One section.Reader reads all of the image's vectors, so that a section
+// which several entries or several vectors name is parsed once, and the
+// image's messages cost no more than its size allows.
 func (img *Image) messageVectors(data []byte) {
+	r := section.NewReader(data)
+
 	for i, d := range img.ISDs {
 		if d.Flags&ISDFlagVECTOR == 0 || d.Flags&(ISDFlagGBL|ISDFlagDZRO) != 0 || d.VBN == 0 {
 			continue
@@ -437,7 +443,7 @@ func (img *Image) messageVectors(data []byte) {
 		// A file may end before the section's last page does.
 		end := min(start+uint64(d.Pages)*BlockSize, uint64(len(data)))
 
-		entries, err := section.Read(data[start:end])
+		entries, err := r.Vector(int(start), int(end))
 		if errors.Is(err, section.ErrNotMessages) {
 			continue
 		}

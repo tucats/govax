@@ -602,7 +602,7 @@ func (env *Environment) FinishImageRundown() {
 
 	if env.imageMessagesEnded {
 		env.imageMessages, env.imageMessagesEnded = nil, false
-		env.pointerFiles = nil
+		env.pointerFiles, env.pointerBytes = nil, 0
 	}
 
 	for _, v := range data {

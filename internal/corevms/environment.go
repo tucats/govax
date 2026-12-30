@@ -202,6 +202,10 @@ type Environment struct {
 	messagePointer MessagePointerReader
 	pointerFiles   map[string][]section.Entry
 
+	// pointerBytes counts the bytes of the files in pointerFiles, which
+	// MaxPointerFiles limits.
+	pointerBytes int64
+
 	// imageMessagesEnded says that imageMessages are an ended image's,
 	// kept between EndImageRundown and FinishImageRundown for the
 	// report of the image's final status.

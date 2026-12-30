@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 // TestLeaf holds the package to its doc.go: it imports nothing of govax's.
@@ -514,4 +515,163 @@ func FuzzRead(f *testing.F) {
 			}
 		}
 	})
+}
+
+// repeatedIndex returns a section of n messages whose index names the
+// first message's record for every code: what a hostile file can hold,
+// since nothing in the format ties a record to one code. The first
+// message's text is 200 characters.
+func repeatedIndex(t *testing.T, n int) []byte {
+	t.Helper()
+
+	if n > IndexEntries {
+		t.Fatalf("%d messages need more than one index block", n)
+	}
+
+	s := numbered(n)
+	s.Messages[0].Text = strings.Repeat("a long text ", 16) + "12345678"
+
+	b, err := s.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	le := binary.LittleEndian
+
+	// With one index block, the header's root is the block, and each of
+	// its entries is a code and the offset of the code's record.
+	root := le.Uint32(b[8:])
+	first := le.Uint32(b[root+indexHeader+4:])
+
+	for e := 0; e < n; e++ {
+		le.PutUint32(b[root+indexHeader+uint32(e)*entrySize+4:], first)
+	}
+
+	return b
+}
+
+// TestParseSharesText checks that the messages of a section hold no copy
+// of their own of a text: an index that names one record for every code
+// costs one text, not one for each code.
+func TestParseSharesText(t *testing.T) {
+	t.Parallel()
+
+	s, err := Parse(repeatedIndex(t, IndexEntries))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(s.Messages) != IndexEntries {
+		t.Fatalf("%d messages, want %d", len(s.Messages), IndexEntries)
+	}
+
+	first := s.Messages[0]
+	if len(first.Text) != 200 || first.Name != "M1" {
+		t.Fatalf("the first message is %q %q", first.Name, first.Text)
+	}
+
+	for i, m := range s.Messages {
+		if m.Text != first.Text || m.Name != first.Name {
+			t.Fatalf("message %d is %q %q, want the first record's", i, m.Name, m.Text)
+		}
+
+		// The same bytes, not equal ones: the strings start at one
+		// address.
+		if unsafe.StringData(m.Text) != unsafe.StringData(first.Text) ||
+			unsafe.StringData(m.Name) != unsafe.StringData(first.Name) {
+			t.Fatalf("message %d has a copy of its own of the record's strings", i)
+		}
+	}
+}
+
+// TestReaderSharesSections checks that a file's section is parsed once,
+// however many entries and vectors name it: a vector of MaxSections
+// entries that all name one section, read as two vectors of one file,
+// gives every entry the same parsed section.
+func TestReaderSharesSections(t *testing.T) {
+	t.Parallel()
+
+	one, _ := numbered(40).Bytes()
+
+	// A vector of MaxSections entries, then the section. Each longword
+	// of the list holds the distance from itself to the section.
+	list := len(VectorHeader)
+	at := list + 4*MaxSections + 4
+
+	b := append([]byte(nil), VectorHeader[:]...)
+	b = append(b, make([]byte, at-list)...)
+
+	for i := 0; i < MaxSections; i++ {
+		binary.LittleEndian.PutUint32(b[list+4*i:], uint32(at-(list+4*i)))
+	}
+
+	b = append(b, one...)
+
+	r := NewReader(b)
+
+	var all []Entry
+
+	for range 2 {
+		entries, err := r.Vector(0, len(b))
+		if err != nil || len(entries) != MaxSections {
+			t.Fatalf("%d entries, error %v; want %d and none", len(entries), err, MaxSections)
+		}
+
+		all = append(all, entries...)
+	}
+
+	for i, e := range all {
+		if e.Messages == nil || e.Messages != all[0].Messages {
+			t.Fatalf("entry %d has a parse of its own", i)
+		}
+	}
+
+	if _, ok := all[0].Messages.Lookup(0x0BE98000 | 7<<3); !ok {
+		t.Error("the shared section lacks its messages")
+	}
+
+	// Read is the same for a file of one vector.
+	entries, err := Read(b)
+	if err != nil || len(entries) != MaxSections || entries[1].Messages != entries[0].Messages {
+		t.Errorf("Read: %d entries, error %v, or parses of their own", len(entries), err)
+	}
+
+	// A range that is not in the file is refused.
+	if _, err := r.Vector(0, len(b)+1); !errors.Is(err, ErrFormat) {
+		t.Errorf("a vector past the file's end: %v, want ErrFormat", err)
+	}
+}
+
+// TestReaderBudget checks that the sections of one file hold no more
+// bytes together than the file has: sections that overlap, as no
+// linker's do, are refused once they do.
+func TestReaderBudget(t *testing.T) {
+	t.Parallel()
+
+	first, _ := numbered(30).Bytes()
+	second, _ := numbered(60).Bytes()
+
+	// The first section claims the second's bytes as its own too. A
+	// section may be longer than what its index uses, so each of the two
+	// is sound alone.
+	binary.LittleEndian.PutUint32(first[4:], uint32(len(first)+len(second)))
+
+	b := BuildVector(first, second)
+
+	entries, err := Read(b)
+	if len(entries) != 1 || entries[0].Messages == nil || len(entries[0].Messages.Messages) != 30 {
+		t.Fatalf("%d entries; want the first section alone", len(entries))
+	}
+
+	if !errors.Is(err, ErrFormat) || !strings.Contains(err.Error(), "more bytes than the file") {
+		t.Errorf("the error is %v, want the refusal of the second section", err)
+	}
+
+	// Sections that do not overlap fit, whatever their number.
+	first, _ = numbered(30).Bytes()
+
+	entries, err = Read(BuildVector(first, second, first, second))
+	if err != nil || len(entries) != 4 {
+		t.Errorf("four sections side by side: %d entries, error %v", len(entries), err)
+	}
 }

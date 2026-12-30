@@ -655,6 +655,7 @@ and the milestone before the parts that it does not need.
     changes nothing that a user sees, and govax's own modules go to
     VMS in the hands-on check)
 12. **The random test and the security review**, with SECURITY.md.
+    (done 2026-12-30)
 13. **The documents**: USERS-GUIDE.md (MESSAGE, SET MESSAGE, and a
     worked example from source to signal), MACRO32-MANUAL.md and the
     FORTRAN and PL/I manuals (naming a message symbol, linking the
@@ -1469,10 +1470,97 @@ A message pointer in an image leads to its file.
   module and message file read by VMS, is in the checklist of the
   hands-on check (subtask 13).
 
+### 2026-12-30: Subtask 12, the random test and the security review
+
+- **`TestMessageRandom214`** (`internal/message/random_test.go`). Each
+  case makes one to five message source files at random: facilities
+  from a pool of four numbers, `.SEVERITY`, `.BASE`, names of 1 to 20
+  characters in either case, `/FAO_COUNT`, `/USER_VALUE`,
+  `/IDENTIFICATION`, a severity qualifier, texts of every printable
+  character in either delimiter, texts of up to 255 characters, and
+  trailing comments. The modules go into the program, into a shareable
+  image that the program calls, behind a pointer whose file is in
+  SYS$MESSAGE, and into the process message file. MESSAGE and LINK
+  build them, and a MACRO program asks `$GETMSG` for every defined
+  value, with a severity and control bits of the lookup's own, and for
+  values that nothing defines. The model is the list of generated
+  definitions, searched in order. It predicts the line, the status
+  (`SS$_BUFFEROVF` for a line that the buffer cuts short), and the
+  longword at OUTADR. A case is its seed (`GOVAX_MSG_SEED`,
+  `GOVAX_MSG_RANDOM`). 4,000 cases ran: 8,482 modules, 58,043 lookups,
+  759 lines cut short. An ordinary run has 60.
+- **What the random test found.** No fault of govax's in the path. Two
+  faults of the model, each a rule worth knowing:
+  - *An image's own messages come before its pointers' files*, whatever
+    the order of the LINK command. A message module's program sections
+    are read-only and a pointer module's are writable, so they are two
+    image sections with a vector each, the read-only one first. This is
+    the second-round question of subtask 5, still unconfirmed on VMS.
+  - *Facility 2047 with the customer's bit is GOVAX*, which the
+    system's messages have, so a value there that no module defines
+    has the system's text.
+- **LINK and a symbol that two modules define.** Two message modules
+  that name one facility both define `name$_FACILITY`, and govax's LINK
+  refuses the second definition ("is defined more than once"), whatever
+  its value. The test gives each facility a name of its own. What
+  VMS's LINK does is on no record that govax may use: the manuals at
+  hand do not say, and no probe has linked such modules (`msg214b`
+  compiled its second module `/NOSYMBOLS`). It is a question for the
+  hands-on check, and an entry for DEVIATIONS.md in subtask 13. Until
+  then a facility in two source files is compiled as one module
+  (`MESSAGE A+B`), or all but one module with `/NOSYMBOLS`.
+- **The security review** is SECURITY.md's Survey 9 (Appendix J): ten
+  findings, three fixed.
+  - **S9-1 (High).** The reader parsed a message section once for each
+    vector entry that named it, in each vector of an image, and copied
+    a record's text for each index entry that named the record. A
+    crafted file could cost thousands of times its size.
+    `section.Reader` now reads all the vectors of one file: one parse
+    for each section, a budget of the file's own size for the sections
+    together, and names and texts that share one copy of the section's
+    bytes. Found by reading, and not built at full size.
+  - **S9-2 (Medium).** A message file had no limit of size. It has
+    one now, `vmsimage.MaxMessageFile`, 4,096 blocks, checked before
+    the file is read (`rms.ReadRawFileUpTo`). SET MESSAGE answers
+    `SS$_VASFULL` for a larger file, which is unconfirmed. The files of
+    one image list's pointers share one such budget
+    (`corevms.MaxPointerFiles`).
+  - **S9-3 (Medium).** A text of the process message file is formatted
+    with the `$FAO` arguments of the image that shows it, so its
+    directives read that image's memory. While an image installed with
+    privileges runs, the process message file is not searched
+    (`findMessage`). DCL's report of the image's final status, after
+    rundown, uses the file again. Whether VMS does the same is
+    unconfirmed, and the rule is in the questions for the hands-on
+    check.
+  - The rest are notes with tests: the pointer's file and whose access
+    reads it (S9-4, subtask 11), SET MESSAGE under the access checks
+    and the host lock, with one answer for a host file whether it is
+    there or not (S9-5), what a pointer's text can find (S9-6), a
+    process message file reaching no other process (S9-7), the design
+    that a file can replace any text for its process (S9-8, accepted),
+    the search reading govax's list and not memory (S9-9), and the
+    fuzzers (S9-10).
+- **Tests.** section's `TestReaderSharesSections`, `TestReaderBudget`,
+  `TestParseSharesText`; vmsimage's `TestMessageVectorsRepeated`; rms's
+  `TestFindMessageFile`, `TestReadRawFileUpTo`; corevms's
+  `TestProcessMessageFilePrivilegedImage` and the budget in
+  `TestMessagePointers`; multitest's `TestMessageSecurity214Files`,
+  `TestMessageSecurity214Processes`, and
+  `TestMessageSecurity214Privileged`. The fuzzers ran 15 to 20 seconds
+  each with no finding.
+- **HELP.** SET MESSAGE has the limit and the rule for an image that is
+  installed with privileges. MESSAGE's `/FILE_NAME` has the logical
+  names of such an image and the limit of the pointers' files.
+- **For the hands-on check** (subtask 13's checklist): what VMS's LINK
+  says of two message modules of one facility, and whether an image
+  installed with privileges is shown the texts of the process message
+  file.
+
 ## Where things stand
 
-Subtasks 1 to 11 are done and the probes are run. Open:
+Subtasks 1 to 12 are done and the probes are run. Open:
 
-- Subtasks 12 and 13.
+- Subtask 13.
 - The second-round questions that the log lists (2026-12-30, "Open
   after the run").

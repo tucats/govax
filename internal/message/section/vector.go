@@ -94,8 +94,57 @@ type Entry struct {
 // still returned: one bad module does not cost a program the messages of
 // the rest. The error, if any, joins the refusals, each of which wraps
 // ErrFormat. A vector that cannot be read at all gives no entries.
+//
+// Read is a Reader's Vector for a file that has one vector. A file that
+// may have more, as an image may, is read with one Reader.
 func Read(b []byte) ([]Entry, error) {
-	offsets, err := ReadVector(b)
+	return NewReader(b).Vector(0, len(b))
+}
+
+// A Reader reads the vectors of one file, an image's, and keeps what the
+// file's bytes can cost within bounds.
+//
+// A file from a user may name one section many times: a vector lists up
+// to MaxSections sections, an image may have many vectors, and nothing
+// stops every entry from naming the same bytes. Read alone, each entry
+// would be parsed again, and a small file would cost time and memory out
+// of all proportion to its size. So a Reader has two rules:
+//
+//   - A section is parsed once. Entries that name the same place in the
+//     file share the one result.
+//   - The message sections that it parses hold, together, no more bytes
+//     than the file has. Sections that a linker wrote never overlap, so
+//     theirs always fit. A section past that budget is refused.
+//
+// With Parse's rule that a section's texts share one copy of its bytes,
+// what a file's messages hold in memory is bounded by a small multiple of
+// the file's own size.
+type Reader struct {
+	data []byte
+
+	// parsed are the sections read so far, and refused the refusals, each
+	// by the section's offset in data.
+	parsed  map[int]Entry
+	refused map[int]error
+
+	// used counts the bytes of the message sections parsed so far.
+	used int
+}
+
+// NewReader returns a Reader of the file whose bytes are data.
+func NewReader(data []byte) *Reader {
+	return &Reader{data: data, parsed: map[int]Entry{}, refused: map[int]error{}}
+}
+
+// Vector reads every section that the vectored image section at bytes
+// start to end of the file lists, as Read does. A range that does not lie
+// in the file gives no entries and an error that wraps ErrFormat.
+func (r *Reader) Vector(start, end int) ([]Entry, error) {
+	if start < 0 || end > len(r.data) || start > end {
+		return nil, fmt.Errorf("%w: a vector at bytes %d to %d of %d", ErrFormat, start, end, len(r.data))
+	}
+
+	offsets, err := ReadVector(r.data[start:end])
 	if err != nil {
 		return nil, err
 	}
@@ -106,37 +155,68 @@ func Read(b []byte) ([]Entry, error) {
 	)
 
 	for _, off := range offsets {
-		kind, err := Kind(b[off:])
-		if err != nil {
-			refusals = append(refusals, fmt.Errorf("section at %d: %w", off, err))
+		at := start + off
+
+		if e, ok := r.parsed[at]; ok {
+			entries = append(entries, e)
 
 			continue
 		}
 
-		if kind == KindPointer {
-			p, err := ParsePointer(b[off:])
-			if err != nil {
-				refusals = append(refusals, fmt.Errorf("section at %d: %w", off, err))
+		err, ok := r.refused[at]
+		if !ok {
+			var e Entry
+
+			if e, err = r.section(at, end); err == nil {
+				r.parsed[at] = e
+				entries = append(entries, e)
 
 				continue
 			}
 
-			entries = append(entries, Entry{Pointer: &p})
-
-			continue
+			r.refused[at] = err
 		}
 
-		s, err := Parse(b[off:])
-		if err != nil {
-			refusals = append(refusals, fmt.Errorf("section at %d: %w", off, err))
-
-			continue
-		}
-
-		entries = append(entries, Entry{Messages: s})
+		refusals = append(refusals, fmt.Errorf("section at %d: %w", off, err))
 	}
 
 	return entries, errors.Join(refusals...)
+}
+
+// section parses the section at offset at of the file, which ends at or
+// before end.
+func (r *Reader) section(at, end int) (Entry, error) {
+	b := r.data[at:end]
+
+	kind, err := Kind(b)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	if kind == KindPointer {
+		p, err := ParsePointer(b)
+		if err != nil {
+			return Entry{}, err
+		}
+
+		return Entry{Pointer: &p}, nil
+	}
+
+	// The budget is asked before the section is parsed, so that a section
+	// past it costs nothing. Kind has checked that b has the 8 bytes.
+	size := binary.LittleEndian.Uint32(b[4:])
+	if uint64(r.used)+uint64(size) > uint64(len(r.data)) {
+		return Entry{}, fmt.Errorf("%w: the file's sections hold more bytes than the file", ErrFormat)
+	}
+
+	s, err := Parse(b)
+	if err != nil {
+		return Entry{}, err
+	}
+
+	r.used += int(size)
+
+	return Entry{Messages: s}, nil
 }
 
 // BuildVector lays sections out as the linker lays out the Message utility's

@@ -146,7 +146,13 @@
    file that cannot be found or read is not an error: the message is
    then unknown, and the program can find the file the next time that
    it runs.  The file is read with your own access to it, never with
-   the privileges of an installed image.
+   the privileges of an installed image.  For an image that is
+   installed with privileges, only executive-mode and kernel-mode
+   logical names lead to the file.
+
+   The files that the pointers of one program name can hold 4,096
+   blocks together.  A file that would pass that limit is treated as a
+   file that cannot be found.
 
    /FILE_NAME cannot be used with /TEXT.
 

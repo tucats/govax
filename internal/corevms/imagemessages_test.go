@@ -136,10 +136,23 @@ func TestMessagePointers(t *testing.T) {
 	files := map[string][]section.Entry{}
 	reads := map[string]int{}
 
-	env.SetMessagePointerReader(func(file string) []section.Entry {
+	// sizes are the sizes that the reader reports, 1,000 bytes for a
+	// file that has none here.
+	sizes := map[string]int64{}
+
+	env.SetMessagePointerReader(func(file string, limit int64) ([]section.Entry, int64) {
 		reads[file]++
 
-		return files[file]
+		size, ok := sizes[file]
+		if !ok {
+			size = 1000
+		}
+
+		if files[file] == nil || size > limit {
+			return nil, 0
+		}
+
+		return files[file], size
 	})
 
 	pointer := func(file string) section.Entry {
@@ -236,6 +249,40 @@ func TestMessagePointers(t *testing.T) {
 
 	if reads["BAFILE"] != 0 {
 		t.Error("a pointer inside a pointer's file was followed")
+	}
+
+	// The files of one list of images hold MaxPointerFiles bytes at
+	// most. BIG leaves room for 500 bytes: the file that needs 1,000 is
+	// as one that is not there, and the next, of 400, is read.
+	sizes["BIG"], sizes["SMALL"] = MaxPointerFiles-500, 400
+	files["BIG"] = []section.Entry{{Messages: &section.Section{}}}
+	files["MIDDLE"] = []section.Entry{first}
+	files["SMALL"] = []section.Entry{second}
+
+	env.SetImageMessages([]section.Entry{pointer("BIG"), pointer("MIDDLE"), pointer("SMALL")})
+
+	if got := line(testMsgaOne); got != secondOne {
+		t.Errorf("past the limit of the pointers' files: %q, want the last file's, %q", got, secondOne)
+	}
+
+	// With the limit reached, no file is asked for at all.
+	reads = map[string]int{}
+	sizes["BIG"] = MaxPointerFiles
+	env.SetImageMessages([]section.Entry{pointer("BIG"), pointer("MIDDLE"), pointer("SMALL")})
+
+	if got := line(testMsgaOne); got != none {
+		t.Errorf("at the limit of the pointers' files: %q, want %q", got, none)
+	}
+
+	if reads["MIDDLE"] != 0 || reads["SMALL"] != 0 {
+		t.Errorf("files were asked for at the limit: %v", reads)
+	}
+
+	// The next list of images starts with nothing counted.
+	env.SetImageMessages([]section.Entry{pointer("MIDDLE")})
+
+	if got := line(testMsgaOne); got != firstOne {
+		t.Errorf("the next image, after the limit: %q, want %q", got, firstOne)
 	}
 
 	// The file serves the report of the image's final status, and goes

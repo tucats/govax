@@ -1,9 +1,11 @@
 package dclcmd
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/tucats/govax/internal/message/section"
+	"github.com/tucats/govax/internal/rms"
 	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 	"github.com/tucats/govax/internal/vmsimage"
@@ -60,6 +62,7 @@ const messageFileType = "EXE"
 var (
 	cliConfQual   = vmsdef.LibrarySymbols["CLI$_CONFQUAL"]
 	ssIvSecIDCtl  = vmsdef.Symbols["SS$_IVSECIDCTL"]
+	ssVasFull     = vmsdef.Symbols["SS$_VASFULL"]
 	setMessageDNA = "." + messageFileType
 )
 
@@ -118,8 +121,9 @@ func (c *Context) SetMessage(opts SetMessageOptions) error {
 //
 // The failures are RMS's condition for a file that can't be found or
 // read (RMS$_FNF for one that is not there, RMS$_WLD for a wildcard),
-// and SS$_IVSECIDCTL for a file that is not a message file
-// (messageFileEntries).
+// SS$_VASFULL for a file of more than vmsimage.MaxMessageFile bytes,
+// which is not read, and SS$_IVSECIDCTL for a file that is not a
+// message file (messageFileEntries).
 func (c *Context) readMessageFile(spec string) ([]section.Entry, error) {
 	s := c.ContainerSession
 
@@ -134,8 +138,17 @@ func (c *Context) readMessageFile(spec string) ([]section.Entry, error) {
 		return nil, c.messageFileFailure(err, spec)
 	}
 
-	data, _, err := s.ReadRawFile(loc.WithDefaultType(messageFileType))
+	data, _, err := s.ReadRawFileUpTo(loc.WithDefaultType(messageFileType), vmsimage.MaxMessageFile)
 	if err != nil {
+		// A file too large for a process to hold: VMS maps a message
+		// file into the process's address space, and SS$_VASFULL is its
+		// refusal when the space can't hold a section. That VMS answers
+		// so for a message file is unconfirmed.
+		var large *rms.TooLargeError
+		if errors.As(err, &large) {
+			return nil, setMessageFailure(ssVasFull)
+		}
+
 		return nil, c.messageFileFailure(err, spec)
 	}
 

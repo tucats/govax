@@ -1236,7 +1236,8 @@ file-spec
    MESSAGE command, and link the object module alone with
    LINK/SHAREABLE.  SET MESSAGE refuses any other file, including a
    program or a shareable image that holds messages beside its code,
-   with %SYSTEM-F-IVSECIDCTL.
+   with %SYSTEM-F-IVSECIDCTL.  A message file can be 4,096 blocks at
+   most.  SET MESSAGE refuses a larger file with %SYSTEM-F-VASFULL.
 
    When the system looks for the text of a status value, it searches
    the messages of the image that is running, then the process message
@@ -1244,6 +1245,11 @@ file-spec
    add messages, and it can replace the text of a system message.  The
    file serves every program that your process runs, DCL when it
    reports the final status of a program, and F$MESSAGE.
+
+   One kind of program is the exception.  An image that is installed
+   with privileges is not shown the texts of your file while it runs.
+   Its messages come from the image itself and from the system.  DCL
+   uses your file again when it reports the final status of the image.
 
    A process has one message file.  A new file replaces the old one.
    The old file is removed even when the new file cannot be found or is

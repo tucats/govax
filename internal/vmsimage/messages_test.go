@@ -1,6 +1,7 @@
 package vmsimage
 
 import (
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"testing"
@@ -128,4 +129,54 @@ func TestMessageVectorsDamaged(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestMessageVectorsRepeated checks that an image's message section is
+// parsed once, however many image sections name it. The descriptor of a
+// message file's vector is repeated in the header, as a hostile file may
+// have it, and every vector's entry is then the same parsed section.
+func TestMessageVectorsRepeated(t *testing.T) {
+	data := append([]byte(nil), probeImage(t, "mafile.exe")...)
+	le := binary.LittleEndian
+
+	// The descriptors are a list in the header: each begins with its own
+	// size, and a size of 0 ends the list. The first is the vector's.
+	first := int(le.Uint16(data[IHDISDOffset:]))
+	size := int(le.Uint16(data[first:]))
+
+	end := first
+	for n := int(le.Uint16(data[end:])); n != 0; n = int(le.Uint16(data[end:])) {
+		end += n
+	}
+
+	// Copies of the first descriptor go where the list ended, as many as
+	// the header block has room for, and the list ends after them.
+	copies := 0
+	for ; end+size+2 <= BlockSize && copies < 20; copies++ {
+		copy(data[end:], data[first:first+size])
+		end += size
+	}
+
+	le.PutUint16(data[end:], 0)
+
+	if copies < 5 {
+		t.Fatalf("the header has room for %d copies only", copies)
+	}
+
+	img, err := ReadImage(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(img.Messages) != copies+1 {
+		t.Fatalf("%d vectors, want %d", len(img.Messages), copies+1)
+	}
+
+	shared := img.Messages[0].Entries[0].Messages
+
+	for i, v := range img.Messages {
+		if v.Err != nil || len(v.Entries) != 1 || v.Entries[0].Messages != shared {
+			t.Fatalf("vector %d: %+v, want the one parsed section", i, v)
+		}
+	}
 }

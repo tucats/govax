@@ -208,21 +208,43 @@ func lockedAt(err error, found FileLocation) FileLocation {
 // ReadRecordFile does, and is an opener while it reads, as ReadRecordFile
 // is: a *LockedError comes with the location of the file found.
 func (s *Session) ReadRawFile(loc FileLocation) ([]byte, FileLocation, error) {
-	return s.readRaw(loc, nil)
+	return s.readRaw(loc, nil, 0)
+}
+
+// ReadRawFileUpTo is ReadRawFile for a file that may hold limit bytes at
+// most. A longer file is not read: the error is a *TooLargeError, which
+// comes after the access checks, so it tells nothing of a file that the
+// process may not read. It is for a file whose content govax keeps in
+// its own memory on a user's word, a message file (dclcmd's SET MESSAGE,
+// machine's readMessagePointer).
+func (s *Session) ReadRawFileUpTo(loc FileLocation, limit int64) ([]byte, FileLocation, error) {
+	return s.readRaw(loc, nil, limit)
+}
+
+// TooLargeError is ReadRawFileUpTo's refusal of a file longer than its
+// limit.
+type TooLargeError struct {
+	Spec        string
+	Size, Limit int64
+}
+
+func (e *TooLargeError) Error() string {
+	return fmt.Sprintf("%s is %d bytes, more than the %d allowed", e.Spec, e.Size, e.Limit)
 }
 
 // ReadImageFile is ReadRawFile for the image activator with paging off:
 // the image's directories must let the process look it up, and the file
 // give it R or E (imageAllowed), as AccessImage checks with paging on.
 func (s *Session) ReadImageFile(loc FileLocation) ([]byte, FileLocation, error) {
-	return s.readRaw(loc, s.imageAllowed)
+	return s.readRaw(loc, s.imageAllowed, 0)
 }
 
 // readRaw is ReadRawFile, with allowed, if not nil, asked of the volume
-// file found before it's read.
-func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespec.Match, *ondisk.FileHeader) error) ([]byte, FileLocation, error) {
+// file found before it's read. limit, if not 0, is the most bytes that
+// the file may hold (ReadRawFileUpTo).
+func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespec.Match, *ondisk.FileHeader) error, limit int64) ([]byte, FileLocation, error) {
 	if loc.Host {
-		data, err := s.readHostFile(loc.Name, ShareReaders)
+		data, err := s.readHostLimited(loc.Name, ShareReaders, limit)
 
 		return data, loc, err
 	}
@@ -269,6 +291,10 @@ func (s *Session) readRaw(loc FileLocation, allowed func(*volume.Volume, filespe
 		}
 
 		defer releaseRead(hold)
+
+		if size := rawByteLength(hold.file); limit > 0 && size > limit {
+			return &TooLargeError{Spec: found.Name, Size: size, Limit: limit}
+		}
 
 		return copyRawTo(&buf, hold.file)
 	})

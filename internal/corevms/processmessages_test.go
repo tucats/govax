@@ -112,3 +112,55 @@ func TestProcessMessageFile(t *testing.T) {
 		t.Error("no Environment has a message file")
 	}
 }
+
+// TestProcessMessageFilePrivilegedImage checks that the process message
+// file is not searched while an image installed with privileges runs,
+// and is searched again when the image has run down (findMessage, "A
+// privileged image and the process message file").
+func TestProcessMessageFilePrivilegedImage(t *testing.T) {
+	env, _ := fixture()
+	first, _, rms := testSections()
+
+	const (
+		mine     = "%MSGA-E-ONE, the first message"
+		none     = "%NONAME-E-NOMSG, Message number 0BE9800A"
+		mineFNF  = "%RMS-E-FNF, no such file, says the image"
+		plainFNF = "%RMS-E-FNF, file not found"
+	)
+
+	env.SetMessageFile([]section.Entry{first, rms})
+
+	check := func(what, one, fnf string) {
+		t.Helper()
+
+		if got := env.StatusText(testMsgaOne); got != one {
+			t.Errorf("%s: %q, want %q", what, got, one)
+		}
+
+		if got := env.StatusText(testRMSFnf); got != fnf {
+			t.Errorf("%s, a system message: %q, want %q", what, got, fnf)
+		}
+	}
+
+	check("with no image", mine, mineFNF)
+
+	// An image installed with a privilege: the file's texts are not
+	// its, for a message of the user's nor for a system message.
+	saved := env.Process.ImagePrivileges
+	defer func() { env.Process.ImagePrivileges = saved }()
+
+	env.Process.ImagePrivileges = 1 << 35
+
+	check("an image installed with privileges", none, plainFNF)
+
+	// The image's own sections serve it as always.
+	env.SetImageMessages([]section.Entry{first})
+	check("its own section", mine, plainFNF)
+	env.SetImageMessages(nil)
+
+	// Rundown takes the image's privileges away, and the file is the
+	// process's again for the report of the image's final status.
+	env.EndImageRundown()
+	check("after the image's rundown", mine, mineFNF)
+	env.FinishImageRundown()
+}

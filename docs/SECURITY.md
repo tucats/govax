@@ -31,6 +31,7 @@ Contents:
 - [Appendix G. Survey 6: a review of the guide against the code (2026-12-27)](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27)
 - [Appendix H. Survey 7: programs that damage their own process (2026-12-28)](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28)
 - [Appendix I. Survey 8: what an image can reach of its command interpreter (2026-12-28)](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28)
+- [Appendix J. Survey 9: message files (2026-12-30)](#appendix-j-survey-9-message-files-2026-12-30)
 
 The user's guide has the commands and configuration keys in full. Its
 sections [Running a multiuser system](USERS-GUIDE.md#running-a-multiuser-system),
@@ -304,6 +305,19 @@ MACRO-32 programs. The user can try the following:
   system for everyone. A long-running DCL command gives up the CPU only
   every `vax.command.slice`, and nothing limits a user's CPU time
   unless the account has `/CPUTIME`.
+- **Bring messages of their own.** A program's image may hold its own
+  messages, an image may point to a message file, and SET MESSAGE gives
+  a process a message file that can replace the text of any message,
+  a system message included. All of that changes only what the user's
+  own process is shown. govax reads such a file with the user's own
+  access and through the host lock, so a remote user can name no host
+  file. A file that an image points to is read with the user's access
+  too, never with the privileges of an installed image. A message file
+  can hold 4,096 blocks at most. An image that is installed with
+  privileges is shown no text from the user's message file, because the
+  `$FAO` directives of a text read the memory of the image that shows it
+  ([Appendix J](#appendix-j-survey-9-message-files-2026-12-30), findings
+  S9-1 to S9-6).
 - **Fill shared resources.** These are disk space on a shared volume
   (use disk quotas), the login units (use `/MAXJOBS`), RAM disks
   (bounded in total by `vax.ramdisk.limit`), the page file (the page
@@ -1211,6 +1225,7 @@ an open or accepted finding in an appendix.
 | [6](#appendix-g-survey-6-a-review-of-the-guide-against-the-code-2026-12-27) | 2026-12-27 | The guide against the code: statements that no longer hold, and the risk surfaces it omitted (the host's insulation, the listeners, host files, operator messages) | 9 | 7, and 1 closed by a key |
 | [7](#appendix-h-survey-7-programs-that-damage-their-own-process-2026-12-28) | 2026-12-28 | Programs that damage their own process: call frames, the stack and its pages, condition handling, unwinding, ASTs, and the PSL, in an unprivileged user's program | 12 | 9 |
 | [8](#appendix-i-survey-8-what-an-image-can-reach-of-its-command-interpreter-2026-12-28) | 2026-12-28 | What an image can reach of its command interpreter: the entries of DCL, its mode and stack, what one image leaves for the next, the change mode instructions, exit, and Ctrl/Y | 12 | 6 |
+| [9](#appendix-j-survey-9-message-files-2026-12-30) | 2026-12-30 | Message files: the reader of a message section, the process message file of SET MESSAGE, the file that a message pointer names, and what a text of the user's own can do | 10 | 3 |
 
 ### A.2 Survey method
 
@@ -3443,3 +3458,221 @@ script. The test stays in the suite.
 
 The guide changed in sections 1.2 and 2.2. The rules that the survey
 could not confirm on VMS are in `DEVIATIONS.md`.
+
+---
+
+## Appendix J. Survey 9: message files (2026-12-30)
+
+### J.1 Scope
+
+A VMS program can bring its own messages. The Message utility compiles
+a source file of messages, and the linker puts the compiled *message
+section* in an image. A process finds a message's text in three places,
+in this order: the sections of the images that it runs, the *process
+message file* that SET MESSAGE names, and the system's messages. An
+image may also hold a *message pointer*: the specification of a message
+file, in place of the messages. govax now does all of this, where
+before it kept every message in tables of its own. This survey is the
+review of the change. It asked:
+
+- Can the bytes of an image or a message file, which a user supplies,
+  cost govax more than their size, or make its reader fail?
+- Whose access reads the process message file and the file of a
+  pointer? Can either read a file that the user could not read, or a
+  file of the host?
+- Can one process change what another process is shown?
+- What can a text do, besides being read? A text is a `$FAO` control
+  string, and the user may choose it.
+
+It is not about what a message says. By design a process message file
+can replace the text of any message for its own process, as it can on
+VMS.
+
+### J.2 Material examined
+
+- **The VMS design.** Section 30.2 of *VAX/VMS Internals and Data
+  Structures* describes how `$GETMSG` finds a message file, and the DCL
+  Dictionary describes SET MESSAGE. Two probes on VMS 7.1,
+  `testdata/msg214` and `testdata/msg214b`, recorded what the Message
+  utility and the linker write and what the services answer. 47 cases
+  ran in the second probe. govax is held to both
+  (`TestMsg214Oracle`, `TestMsg214bOracle`).
+- **The readers.** A message section is read by
+  `internal/message/section`, and an image's vectors of sections by
+  `internal/vmsimage`. Both were read against the rule of Survey 2:
+  every size, count, and offset in a file is a claim that the reader
+  checks before it uses it. The fuzzers of the section reader, the
+  image reader, the test of a message file, and the Message utility's
+  compiler ran again (`FuzzParse`, `FuzzRead`, `FuzzReadImage`,
+  `FuzzMessageFileEntries`, `FuzzCompile`).
+- **A random test.** `TestMessageRandom214` makes message source files
+  at random within the limits of the language. It puts them in a
+  program, in a shareable image, behind a pointer, and in the process
+  message file, and it looks every value up through `$GETMSG`. A model
+  that knows nothing of the compiler, the linker, or the format
+  predicts each answer. 4,000 cases ran, with 8,482 modules and 58,043
+  lookups. Each ordinary test run includes 60.
+- **Probes at a whole govax.** `internal/multitest`'s
+  `msgsec214_test.go` logs in a user with no privilege at a remote
+  terminal, and the operator at the console. The user names host files
+  and closed files to SET MESSAGE, runs a program with a pointer as a
+  plain image and as an image installed with a privilege, and sets a
+  message file whose text reads memory.
+
+### J.3 Findings
+
+| # | Severity | Finding | Status |
+| --- | --- | --- | --- |
+| S9-1 | High | An image could make the reader parse one message section thousands of times | Fixed |
+| S9-2 | Medium | A message file of any size was read whole and kept for the process | Fixed |
+| S9-3 | Medium | A text of the user's choosing was formatted with the arguments of a privileged image | Fixed |
+| S9-4 | Info | The file of a pointer is read with the user's own access, by names that the user of a privileged image does not choose | — |
+| S9-5 | Info | SET MESSAGE reads its file under the access checks and the host lock | — |
+| S9-6 | Info | A pointer finds a file of a mounted volume, and nothing else | — |
+| S9-7 | Info | A process message file is its own process's | — |
+| S9-8 | Info | A message file can replace the text of any message for its process | Accepted |
+| S9-9 | Info | The search reads the list that govax keeps, not the memory of the process | — |
+| S9-10 | Info | The fuzzers and the random test found no fault in the readers | — |
+
+**S9-1. One section, parsed many times (High, fixed).** An image lists
+its message sections in a *vector*, one entry for each section. The
+reader took up to 41 entries from a vector and parsed the section of
+each. Nothing in the format stops every entry from naming the same
+section, and nothing stops an image from having many vectors: a header
+of image sections can describe the same blocks thousands of times. The
+index of a section can also name one message record for every code,
+and the reader copied the record's text for each. A file of a few
+megabytes could therefore cost govax thousands of times its size in
+memory, and minutes of work, inside the one step that reads the file.
+That step is the activation of an image, SET MESSAGE, ANALYZE/IMAGE, or
+a link with a shareable image, and any user can take each of them. No
+other process runs during the step, and a host that runs out of memory
+ends govax for everyone. The survey found this by reading the reader,
+and did not build such a file at full size. The reader now has three
+rules. A section is parsed once for a file, and every entry that names
+it shares the result. The sections of one file hold together no more
+bytes than the file has, which the sections that a linker writes
+always satisfy. The names and texts of a section share one copy of the
+section's bytes. What a file's messages cost in memory is now bounded
+by a small multiple of the file's size.
+
+**S9-2. A message file of any size (Medium, fixed).** VMS maps a
+message file into the address space of the process, where the quotas
+of the process bound it. govax keeps the messages in its own memory,
+and no quota bounds that. SET MESSAGE read its file whole, whatever
+its size, and kept the messages for the life of the process. A message
+file can now hold 4,096 blocks at most. A facility of 4,095 messages,
+each with the longest text, needs about 2,300. SET MESSAGE checks the
+size before it reads, and refuses a larger file with `SS$_VASFULL`. The
+files that the pointers of one program name are held to the same limit
+together, because a program can hold any number of pointers, and one
+lookup of an unknown value follows each of them. A file that would pass
+the limit is treated as a file that is not there.
+
+**S9-3. A user's text and a privileged image's arguments (Medium,
+fixed).** `$PUTMSG` and the report of a signal format a text with
+`$FAO`. The directives of the text say what each argument is. A
+directive such as `!AC` reads a string at the address that an argument
+holds, and a text with more directives than the message has arguments
+reads the longwords that follow them. An image's own texts were written
+with the image. A process message file is the user's choice, and it can
+give a text of the user's own to any value that an image shows. For an
+ordinary image that reaches nothing new, because the directives read
+the process's own memory in user mode. An image that is installed with
+privileges may hold in memory what only its privileges let it read,
+and its user has no other way to look there. A probe set a message
+file whose text read a string of the image through an argument. While
+an image that is installed with privileges runs, govax no longer
+searches the process message file. The texts of such an image come from
+the image, from the files of its pointers (S9-4), and from the system.
+DCL uses the file again when it reports the final status of the image,
+after the image has run down, and DCL shows that text unformatted.
+Whether VMS searches the process message file for such an image is
+unconfirmed. Neither the manuals nor the book says, and the probes did
+not ask.
+
+**S9-4. The file of a pointer (Info).** A pointer holds a file
+specification that the author of the image wrote. `$GETMSG` reads the
+file the first time that a value is not found before the pointer, so
+the system opens the file for the image. govax opens it with the
+credentials of the process without the privileges that an installed
+image added. For an image that is installed with privileges, only
+executive-mode and kernel-mode logical names lead to the file, as they
+lead to the shareable images of such an image. An installed image with
+`READALL` therefore shows its user nothing of a file that the user
+could not read, and the user's logical name does not choose the file
+that a privileged image reads. The probe removed each rule in turn and
+failed each time. Both rules are govax's own. VMS's are unconfirmed.
+
+**S9-5. SET MESSAGE and its file (Info).** The command reads its file
+through RMS with the user's access. A file that is closed to the user
+is refused with `RMS$_PRV`. A user at a remote terminal who names a
+host file is refused by the host lock with the same answer, whether the
+host file exists or not, so the command tells nothing of the host's
+files. The size limit is asked after the access checks, so it tells
+nothing of a file that the user may not read. After any refusal the
+process has no message file.
+
+**S9-6. What a pointer can name (Info).** The text of a pointer comes
+from an image that a user supplies, so it can be anything. govax parses
+it as a VMS file specification with the default `SYS$MESSAGE:.EXE`, and
+it finds a file of a mounted volume or nothing. A wildcard, a host
+path, a node name, a device that is not a disk, and a text that RMS
+can't parse all find nothing, and a pointer that finds nothing is not
+an error. A pointer inside a pointer's file is not followed, so a
+lookup opens at most one file for each pointer of the image.
+
+**S9-7. A process message file is its own process's (Info).** The file
+belongs to one process. A probe set a file that replaced the text of
+`RMS$_FNF`. The user's own process showed the new text. Another user,
+the operator, and the user's next session showed the system's text. A
+subprocess starts with no message file. Nothing that the system writes
+on behalf of a process, such as an operator message or an alarm, takes
+its text from the message file of that process.
+
+**S9-8. A file can replace any text for its process (Info, accepted).**
+A process message file, and the sections of an image, can give a text
+of their own to any value, a system message included. The image's
+sections come first in the search, so a program can also show its user
+a false system message. This is the design of VMS, and it is how a
+site translates or rewords messages. It changes what one process is
+shown. It can't change a condition's value or its severity, which is
+what a program acts on.
+
+**S9-9. The search reads govax's list (Info).** VMS finds the message
+sections of an image through a vector of instructions in the control
+region of the process, and reads the sections in the memory of the
+process. govax reads each image's sections from the image file when it
+activates the image, and searches that list. The sections are mapped
+with the image, so a program can see them. A program that writes over
+them, or over anything else in its address space, changes nothing that
+`$GETMSG` answers, and can't lead the search to memory of its choosing.
+
+**S9-10. The fuzzers and the random test (Info).** The fuzzers found no
+input that makes a reader fail. The first runs of the random test
+found two faults, both in the test's own model. They are worth
+recording, because each is a rule that a user may meet. An image's own
+message modules are searched before the files of its pointers,
+whatever the order of the LINK command: the linker puts the two kinds
+in two image sections, and the read-only one comes first. And facility
+2047 with the customer's bit is the GOVAX facility, which the system's
+messages have. The test also showed that govax's LINK refuses two
+modules that define one symbol, such as `name$_FACILITY` from two
+modules that name one facility. What VMS's LINK does is unconfirmed.
+
+### J.4 Actions taken
+
+| Finding | Change | Tests |
+| --- | --- | --- |
+| S9-1 | `section.Reader`: one parse for each section of a file, the budget of the file's size; `Parse` shares one copy of the section's bytes (`internal/message/section`); one Reader for an image (`vmsimage`'s `messageVectors`) | section's `TestReaderSharesSections`, `TestReaderBudget`, `TestParseSharesText`, vmsimage's `TestMessageVectorsRepeated` |
+| S9-2 | `vmsimage.MaxMessageFile`, `rms.ReadRawFileUpTo`, SET MESSAGE's `SS$_VASFULL` (`dclcmd/setmessage.go`), `corevms.MaxPointerFiles` | rms's `TestReadRawFileUpTo`, corevms's `TestMessagePointers`, multitest's `TestMessageSecurity214Files` |
+| S9-3 | `findMessage` passes the process message file by while an image has installed privileges (`corevms/imagemessages.go`) | corevms's `TestProcessMessageFilePrivilegedImage`, multitest's `TestMessageSecurity214Privileged` |
+| S9-4 | `Environment.OwnCredentials`, `readMessagePointer` (`machine/imagemessages.go`) | corevms's `TestOwnCredentials`, multitest's `TestMessagePointer214Access` |
+| S9-5 | None | multitest's `TestMessageSecurity214Files` |
+| S9-6 | None | rms's `TestFindMessageFile` |
+| S9-7 | None | multitest's `TestMessageSecurity214Processes` |
+| S9-10 | None | `TestMessageRandom214`, the fuzzers |
+
+The guide changed in section 2.2. The rules that the survey could not
+confirm on VMS are in the phase document of the message utility
+(`planning/PHASE-214 - message utility.md`) and in `DEVIATIONS.md`.

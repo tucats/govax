@@ -2,6 +2,18 @@ package vmsimage
 
 import "github.com/tucats/govax/internal/message/section"
 
+// MaxMessageFile is the greatest size in bytes of a message file that
+// govax reads for a process: 4,096 blocks. It limits the process message
+// file, and the files that the pointers of a process's images name,
+// taken together.
+//
+// govax keeps a message file's messages in its own memory while the
+// process uses them, where VMS maps the file into the process's address
+// space. The limit bounds what one process can make govax hold. It is
+// more than a facility needs: 4,095 messages, each with the longest
+// text, take about 2,300 blocks.
+const MaxMessageFile = 4096 * BlockSize
+
 // MessageFileEntries returns the message vector of data, a message
 // file's bytes, and whether data is a message file.
 //

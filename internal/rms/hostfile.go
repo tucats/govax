@@ -91,8 +91,20 @@ func (s *Session) readHostFile(path string, share ReaderSharing) ([]byte, error)
 	return readHostWith(s.hostContext(), path, share)
 }
 
+// readHostLimited is readHostFile for a file that may hold limit bytes
+// at most, if limit is not 0: a longer file is not read, and the error
+// is a *TooLargeError (ReadRawFileUpTo).
+func (s *Session) readHostLimited(path string, share ReaderSharing, limit int64) ([]byte, error) {
+	return readHostUpTo(s.hostContext(), path, share, limit)
+}
+
 // readHostWith is readHostFile in the host context ctx.
 func readHostWith(ctx *hfs.Context, path string, share ReaderSharing) ([]byte, error) {
+	return readHostUpTo(ctx, path, share, 0)
+}
+
+// readHostUpTo is readHostWith with readHostLimited's limit.
+func readHostUpTo(ctx *hfs.Context, path string, share ReaderSharing, limit int64) ([]byte, error) {
 	if a, err := ctx.Stat(path); err == nil && a.Directory {
 		return nil, &hfs.Error{Op: "open", Path: path, Status: hfs.StatusIsDir}
 	}
@@ -103,6 +115,19 @@ func readHostWith(ctx *hfs.Context, path string, share ReaderSharing) ([]byte, e
 	}
 
 	defer func() { _ = f.Close() }()
+
+	// The size is asked of the open file, so that it is the size of the
+	// file that is read.
+	if limit > 0 {
+		size, err := f.Size()
+		if err != nil {
+			return nil, hostFailure(path, err)
+		}
+
+		if size > limit {
+			return nil, &TooLargeError{Spec: path, Size: size, Limit: limit}
+		}
+	}
 
 	data, err := f.ReadAll()
 	if err != nil {

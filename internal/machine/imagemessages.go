@@ -53,10 +53,13 @@ func (p *ImageProcess) noteMessages() {
 // privileges only executive- and kernel-mode logical names lead to the
 // file, as they do to its shareable images (findShareable). Both rules
 // are govax's own, unconfirmed.
-func (p *ImageProcess) readMessagePointer(file string) []section.Entry {
+//
+// A file of more than limit bytes is not read (corevms.MaxPointerFiles).
+// The size returned is the size of a file that was read, 0 otherwise.
+func (p *ImageProcess) readMessagePointer(file string, limit int64) ([]section.Entry, int64) {
 	session := p.session()
 	if session == nil {
-		return nil
+		return nil, 0
 	}
 
 	if p.privilegedMain() {
@@ -72,18 +75,20 @@ func (p *ImageProcess) readMessagePointer(file string) []section.Entry {
 
 	loc, err := session.FindMessageFile(file)
 	if err != nil {
-		return nil
+		return nil, 0
 	}
 
-	data, _, err := session.ReadRawFile(loc)
+	data, _, err := session.ReadRawFileUpTo(loc, limit)
 	if err != nil {
-		return nil
+		return nil, 0
 	}
 
+	// A file that is not a message file was read all the same, so its
+	// size counts.
 	entries, ok := vmsimage.MessageFileEntries(data)
 	if !ok {
-		return nil
+		return nil, int64(len(data))
 	}
 
-	return entries
+	return entries, int64(len(data))
 }

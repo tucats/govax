@@ -3,6 +3,7 @@ package corevms
 import (
 	"github.com/tucats/govax/internal/message/section"
 	"github.com/tucats/govax/internal/vmsdef"
+	"github.com/tucats/govax/internal/vmsimage"
 )
 
 // Where a message's text is found
@@ -62,12 +63,25 @@ import (
 // so the search opens at most one file for each pointer of the image.
 // Both are govax's choices, unconfirmed.
 
+//
+// The files of one list of images hold MaxPointerFiles bytes together at
+// most. govax keeps a file's messages in its own memory, and an image
+// from a user may hold any number of pointers, so without a limit one
+// lookup of an unknown value could read file after file. A file that
+// would pass the limit is not read, and is as a file that is not there.
+
+// MaxPointerFiles is the most bytes that the message files of one list
+// of images' pointers may hold, taken together: the limit of one message
+// file.
+const MaxPointerFiles = vmsimage.MaxMessageFile
+
 // MessagePointerReader reads the message file that a message pointer
-// names, file, and returns the file's message vector, or nil when the
-// file can't be found, can't be read by the process, or is not a message
-// file. It reports no error: a pointer whose file is missing is no
-// error to the message services.
-type MessagePointerReader func(file string) []section.Entry
+// names, file, if the file holds limit bytes at most. It returns the
+// file's message vector and the file's size in bytes, or nil and 0 when
+// the file can't be found, can't be read by the process, is longer than
+// limit, or is not a message file. It reports no error: a pointer whose
+// file is missing is no error to the message services.
+type MessagePointerReader func(file string, limit int64) (entries []section.Entry, size int64)
 
 // SetMessagePointerReader gives the process the reader of its message
 // pointers' files. The image activator calls it with the reader of the
@@ -84,7 +98,7 @@ func (env *Environment) SetMessagePointerReader(read MessagePointerReader) {
 // files that the old list's pointers named.
 func (env *Environment) SetImageMessages(entries []section.Entry) {
 	env.imageMessages, env.imageMessagesEnded = entries, false
-	env.pointerFiles = nil
+	env.pointerFiles, env.pointerBytes = nil, 0
 }
 
 // pointerEntries returns the message vector of the file that a pointer
@@ -95,8 +109,12 @@ func (env *Environment) pointerEntries(file string) []section.Entry {
 	}
 
 	var entries []section.Entry
-	if env.messagePointer != nil {
-		entries = env.messagePointer(file)
+
+	if env.messagePointer != nil && env.pointerBytes < MaxPointerFiles {
+		var size int64
+
+		entries, size = env.messagePointer(file, MaxPointerFiles-env.pointerBytes)
+		env.pointerBytes += size
 	}
 
 	if env.pointerFiles == nil {
@@ -137,17 +155,45 @@ func (env *Environment) imageMessage(code uint32) (vmsdef.Message, bool) {
 //  1. The message sections of the process's activated images, and the
 //     files that their message pointers name.
 //  2. The process message file, which SET MESSAGE names
-//     (processmessages.go).
+//     (processmessages.go), unless an image installed with privileges
+//     is running.
 //  3. The system's messages.
 //
 // The value's severity and control bits are not part of the search.
+//
+// # A privileged image and the process message file
+//
+// A text is more than what the user reads. $PUTMSG and a signal's report
+// format it with $FAO, and its directives say what the arguments are: a
+// directive such as !AC or !AS reads memory at the address that an
+// argument holds, and a text with more directives than the message has
+// arguments reads on past them. The texts of an image's own sections
+// were written with the image. The process message file is the user's
+// choice, and it can give a text of the user's own to any value, a
+// system message's included.
+//
+// For an ordinary image that is harmless: the directives read the
+// process's memory in user mode, which the user can read anyway. An
+// image installed with privileges is different, since what it holds in
+// memory may be what its privileges let it read, and the user has no
+// other way to look at it. So while such an image runs, the process
+// message file is not searched. The image's texts then come from the
+// image, from the files of its pointers, which the user's logical names
+// do not choose (machine's readMessagePointer), and from the system.
+//
+// The file is searched again once the image has run down, so DCL's
+// report of the image's final status has the user's text, which is shown
+// with no arguments. Whether VMS searches the process message file for
+// an image installed with privileges is unconfirmed: neither the
+// manuals nor the Internals book says, and the probe did not ask. The
+// rule is govax's, chosen for safety.
 func (env *Environment) findMessage(code uint32) (vmsdef.Message, bool) {
 	if env != nil {
 		if m, ok := env.imageMessage(code); ok {
 			return m, true
 		}
 
-		if env.Process != nil {
+		if env.Process != nil && env.Process.ImagePrivileges == 0 {
 			if m, ok := entriesMessage(env.Process.messageFile, code); ok {
 				return m, true
 			}
