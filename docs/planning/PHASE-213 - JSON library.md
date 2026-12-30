@@ -239,7 +239,8 @@ caller cannot yet do everything that navigation needs:
 6. **A zone for each document.** `JSON$PARSE` creates a VM zone and
    allocates every item, string, and table from it. `JSON$FREE` deletes
    the zone. Nothing else is allocated. A failed parse deletes its zone
-   before it returns.
+   before it returns. (Subtask 5: the zone's extend size is fitted to
+   the text, so that a small document takes a page or two.)
 7. **An item is the address of a block** in that zone, a longword. The
    item that `JSON$ELEMENT`, `JSON$MEMBER`, or `JSON$PARSE` returns is
    passed back by reference: `INTEGER*4` in FORTRAN, `POINTER` in PL/I.
@@ -460,6 +461,7 @@ seconds.
    commit with subtask 3)*
 5. **The random test and the hard cases**: handles, memory, the
    descriptor classes, omitted arguments, long texts.
+   *(done 2026-12-30)*
 6. **`JSON$PARSE_FILE`** (if Question 4 is accepted): RMS in MACRO-32,
    records of any length, `line` and `column`.
 7. **FORTRAN and PL/I.** `$JSONDEF` in FORSYSDEF.TLB and PLIGSYSDEF.TLB
@@ -664,7 +666,86 @@ same path through it, so there was no honest halfway point.
 - **Moved to subtask 5**: the cost of a zone for each document, measured
   with the memory test.
 
+**Subtask 5, the random test and the hard cases.** Five tests, and two
+changes to the library that they asked for.
+
+- **`TestJSONRandom213`** (`random_test.go`). Text n is made from the
+  seed n: a random document, with every escape, surrogates paired and
+  not, integers within a few of 2**31 and 2**32, long fractions, and
+  exponents past both ends of D_floating. A text with an even number is
+  ASCII alone and is damaged one to three times (a byte taken out, put
+  in, replaced, the text cut short, two bytes exchanged), since a
+  damaged text needs a model and Go's decoder replaces bytes that are
+  not UTF-8. Every text goes to the dump program and is held to the
+  model, accepted or refused, with its position or its whole content. A
+  run is 600 texts in 0.3 seconds. `GOVAX_JSON_SEED=n` starts at text n
+  and `GOVAX_JSON_RANDOM=n` makes n texts. 60,000 texts from seed 1,000
+  passed (35,200 of them JSON, 217,289 lines of items compared), and the
+  library needed no change. The model did: an exponent of ten digits is
+  JSON, and `big.Rat` refuses it, so `dFloating` settles such a number
+  from its exponent alone.
+- **`TestHandles`**. Ten routines are each given thirteen numbers that
+  are not items: 0, an odd address, an even one that is no longword's,
+  an address in no page of P0, `C0000000`, `FFFFFFFC`, 32 bytes of
+  zeros, an item's bytes copied elsewhere, the copy with its check made
+  right and no document, with a document in no page, and with a
+  document of zeros, and the root and an element of a freed document.
+  All 130 calls return `JSON$_INVITEM`. `JSON$FREE` of an element
+  returns it too, and leaves the handle and the document as they were.
+- **`TestMemory`**. Two thousand rounds of three documents, two held at
+  a time and freed out of order, leave the first free address of P0
+  (`JPI$_FREP0VA`) where it was. So do two thousand parses of a text
+  that is wrong at its last character.
+- **A zone fitted to its text** (the first change). The cost of a zone
+  for each document, left to measure since subtask 1: in time, little
+  (28 microseconds of the host for a parse and a free of `{"a":1}`,
+  both zone calls included); in memory, too much. A zone takes its
+  pages some at a time, 16 by default, so the smallest document held
+  8,192 bytes, and a program that kept a thousand small documents would
+  have used up its page file quota. `JSON$$PARSE_TEXT` now gives
+  `LIB$CREATE_VM_ZONE` an extend size of one page and one more for each
+  256 characters of the text, up to 64. `TestMemory` holds 4,000 small
+  documents at once.
+- **`TestNoMemory`**. The program takes every page that
+  `LIB$GET_VM_PAGE` will give. With none left, `JSON$PARSE` returns
+  `LIB$_INSVIRMEM` and no item. With 64 pages given back, arrays of 1,
+  14, 27, and so on to 1,990 elements are parsed: 54 fit, the other 100
+  are refused for memory with no item, the outcome changes once, and
+  the largest array that fit fits again afterwards, so a parse that
+  runs out part way gives back what it had. (A program whose first use
+  of the run-time library's memory comes when none is left gets
+  `LIB$_INSVIRMEM` from `LIB$CREATE_VM_ZONE` whatever is given back
+  later; the test parses once first.)
+- **`TestStrings`**. `JSON$STRING` and `JSON$KEY` into a fixed-length
+  string of 16 (filled with blanks) and of 4 (`LIB$_STRTRU`, and `len`
+  still 10), a varying string of 16 and of 4 (its length set), and a
+  dynamic string (allocated, and made shorter by the next call); into a
+  descriptor of no class (`LIB$_INVSTRDES`). `JSON$MEMBER` by a fixed,
+  a varying, and a dynamic key, and by `name` with four blanks after
+  it, which is no key (`JSON$_NOMEMBER`, element 0). `JSON$PARSE` of a
+  varying and a dynamic text. The optional arguments left out both
+  ways: a shorter list, and an address of 0. Every routine with one
+  argument too few (`LIB$_WRONUMARG`), and eight calls with an item of
+  the wrong type (`JSON$_WRONGTYPE`).
+- **One variable as item and element** (the second change).
+  `JSON$ELEMENT(item, 1, item)` is how a program walks down, and it
+  failed with `JSON$_INVITEM`: the routine cleared the element before
+  it read the item. `JSON$ELEMENT`, `JSON$MEMBER`, and `JSON$TYPE` now
+  read the item first. `TestStrings` and `TestLongTexts` both pass one
+  variable.
+- **`TestLongTexts`**. A string of 65,533 bytes read into a dynamic
+  string; arrays nested 30,000 deep, walked down 29,999 steps; an error
+  at character 65,535 and one at 65,536, where a text of 65,535
+  characters ends too soon; a number of 60,000 digits (a real,
+  `JSON$_NUMRANGE` from `JSON$REAL`, its text whole from
+  `JSON$STRING`); two keys of 30,000 bytes that differ in the last; and
+  an array of 65,535 bytes against the model.
+- **Where a process's memory ends**: a govax process has about 16,360
+  pages for the library's pool (PGFLQUOTA). The largest of these
+  documents, the array of 65,535 bytes, has 32,767 items of 32 bytes,
+  a number's text for each, and a vector of 131,068 bytes: about 2,800
+  pages.
+
 ## Where things stand
 
-Subtasks 1 to 4 are done. The next is subtask 5, the random test and the
-hard cases.
+Subtasks 1 to 5 are done. The next is subtask 6, `JSON$PARSE_FILE`.

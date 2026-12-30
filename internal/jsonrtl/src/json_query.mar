@@ -125,8 +125,8 @@ JSON$$CHECK_ITEM::
 	.ENTRY	JSON$TYPE,^M<>
 	CMPB	(AP),#2
 	BLSSU	80$
-	CLRL	@8(AP)			; JSON$K_INVALID, until the handle passes
 	MOVL	@4(AP),R1
+	CLRL	@8(AP)			; JSON$K_INVALID, until the handle passes
 	BSBW	JSON$$CHECK_ITEM
 	BLBC	R0,90$
 	MOVZBL	JSN$B_TYPE(R1),@8(AP)
@@ -352,7 +352,9 @@ COPY_OUT:
 ; object whose keys the program does not know.
 ;
 ; The new handle is to an item of the same document. It needs no release
-; of its own, and it is good until the document is freed.
+; of its own, and it is good until the document is freed. A program that
+; walks down into a document may pass one variable as both item and
+; element; the same holds for JSON$MEMBER.
 ;
 ; An array's vector has a longword for each element. An object's has two
 ; for each member, the key and then the value, so the value of member n
@@ -361,8 +363,8 @@ COPY_OUT:
 	.ENTRY	JSON$ELEMENT,^M<R2>
 	CMPB	(AP),#3
 	BLSSU	80$
-	CLRL	@12(AP)			; no element, until there is one
-	MOVL	@4(AP),R1
+	MOVL	@4(AP),R1		; read first: element may be item's own
+	CLRL	@12(AP)			;  longword. No element, until there is one
 	BSBW	JSON$$CHECK_ITEM
 	BLBC	R0,90$
 	CMPB	JSN$B_TYPE(R1),#JSON$K_ARRAY
@@ -454,8 +456,8 @@ COPY_OUT:
 	.ENTRY	JSON$MEMBER,^M<R2,R3,R4,R5,R6,R7,R8>
 	CMPB	(AP),#3
 	BLSSU	80$
-	CLRL	@12(AP)			; no member, until one is found
-	MOVL	@4(AP),R1
+	MOVL	@4(AP),R1		; read first: element may be item's own
+	CLRL	@12(AP)			;  longword. No member, until one is found
 	BSBW	JSON$$CHECK_ITEM
 	BLBC	R0,90$
 	CMPB	JSN$B_TYPE(R1),#JSON$K_OBJECT

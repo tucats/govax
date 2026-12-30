@@ -310,13 +310,40 @@ func (d *dumper) run(texts [][]byte) [][]string {
 		d.built = true
 	}
 
+	writeCases(d.t, d.system, texts)
+	d.quiet("LINK JSONDUMP,CASES")
+
+	var cases [][]string
+
+	for _, line := range strings.Split(strings.TrimSuffix(d.system.Run("RUN JSONDUMP"), "\n"), "\n") {
+		if strings.HasPrefix(line, "# ") || len(cases) == 0 {
+			cases = append(cases, nil)
+		}
+
+		cases[len(cases)-1] = append(cases[len(cases)-1], line)
+	}
+
+	// The system's volume is small: make room for the next set.
+	d.quiet("DELETE CASES.*;*,JSONDUMP.EXE;*")
+
+	return cases
+}
+
+// writeCases writes the texts as a MACRO module, CASES, in the system's
+// default directory and assembles it: the global CASES is a longword of
+// the count and then a string descriptor (8 bytes) for each text. The
+// texts are written as bytes, so that a text may hold any byte at all
+// and be as long as a descriptor describes, 65,535 bytes.
+func writeCases(t *testing.T, s *consoletest.System, texts [][]byte) {
+	t.Helper()
+
 	var data, list strings.Builder
 
 	fmt.Fprintf(&list, "CASES::\t.LONG\t%d\n", len(texts))
 
 	for i, text := range texts {
 		if len(text) > 65535 {
-			d.t.Fatalf("case %d is %d bytes, more than a descriptor describes", i+1, len(text))
+			t.Fatalf("case %d is %d bytes, more than a descriptor describes", i+1, len(text))
 		}
 
 		fmt.Fprintf(&data, "T%d:\n", i+1)
@@ -341,23 +368,11 @@ func (d *dumper) run(texts [][]byte) [][]string {
 	source := "\t.TITLE\tCASES\n\t.PSECT\tCASEDATA,NOEXE,NOWRT,LONG\n" + data.String() +
 		"\t.PSECT\tCASELIST,NOEXE,NOWRT,LONG\n" + list.String() + "\t.END"
 
-	d.system.WriteText("[TEST]CASES.MAR", strings.Split(source, "\n")...)
-	d.quiet("MACRO CASES", "LINK JSONDUMP,CASES")
+	s.WriteText("[TEST]CASES.MAR", strings.Split(source, "\n")...)
 
-	var cases [][]string
-
-	for _, line := range strings.Split(strings.TrimSuffix(d.system.Run("RUN JSONDUMP"), "\n"), "\n") {
-		if strings.HasPrefix(line, "# ") || len(cases) == 0 {
-			cases = append(cases, nil)
-		}
-
-		cases[len(cases)-1] = append(cases[len(cases)-1], line)
+	if out := s.Run("MACRO CASES"); out != "" {
+		t.Fatalf("MACRO CASES printed:\n%s", out)
 	}
-
-	// The system's volume is small: make room for the next set.
-	d.quiet("DELETE CASES.*;*,JSONDUMP.EXE;*")
-
-	return cases
 }
 
 // quiet runs commands that must print nothing.

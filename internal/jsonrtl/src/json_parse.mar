@@ -138,10 +138,35 @@ T_NULL:	.ASCII	/null/
 ; it.
 ;
 JSON$$PARSE_TEXT::
+	;
+	; The document's zone. A zone takes its memory from the process some
+	; pages at a time, its extend size, which is 16 pages if none is
+	; given: 8,192 bytes for the smallest document, and a program may
+	; hold many. So the extend size is fitted to the text: one page, and
+	; one more for each 256 characters, up to 64. A short text's document
+	; then takes a page or two, and a long one's is not built a page at
+	; a time.
+	;
+	; LIB$CREATE_VM_ZONE's arguments are the zone's identifier, the
+	; algorithm, the algorithm's argument, the flags, and the extend
+	; size, each by reference. The three in the middle are left out: 0
+	; for the address.
+	;
+	SUBL3	R6,R7,R0		; the text's length
+	ASHL	#-8,R0,R0
+	INCL	R0
+	CMPL	R0,#64
+	BLEQU	5$
+	MOVL	#64,R0
+5$:	PUSHL	R0			; the extend size
 	CLRL	-(SP)			; the zone's identifier comes back here
-	PUSHAL	(SP)
-	CALLS	#1,G^LIB$CREATE_VM_ZONE	; a zone with the default attributes
+	PUSHAL	4(SP)			; argument 5: the extend size
+	CLRQ	-(SP)			; arguments 4 and 3
+	CLRL	-(SP)			; argument 2
+	PUSHAL	16(SP)			; argument 1: the identifier's place
+	CALLS	#5,G^LIB$CREATE_VM_ZONE
 	MOVL	(SP)+,R11		; R11 = the zone
+	TSTL	(SP)+			; the extend size is done with
 	BLBS	R0,10$
 	RSB				; no zone: nothing to give back
 10$:	MOVL	#JSD$K_SIZE,R0		; the document's header
