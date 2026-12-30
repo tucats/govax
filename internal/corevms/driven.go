@@ -1549,6 +1549,22 @@ func (t *Terminal) Settle() {
 	}
 }
 
+// EndRow ends the row a driven terminal's cursor is on, if anything
+// stands on it, so that what the far end shows next starts on a row of
+// its own: the line feed the last record left owed (drivenState.lfOwed,
+// which a hang-up sends the same way) or, after a write with no line's
+// end, a carriage return and a line feed. A fresh row gets nothing.
+// govax's end at a one-shot command asks it before Settle and giving the
+// host's terminal back (cmd/govax's drivenConsole.close): the program's
+// last record ends with a carriage return, as VMS's driver sends one,
+// and the host shell's prompt would otherwise be written over it. A
+// terminal that isn't driven has no row of its own: nothing is done.
+func (t *Terminal) EndRow() {
+	if t.drv != nil {
+		t.drv.endRow()
+	}
+}
+
 // isEscapeSequence reports whether a line's terminator is an escape
 // sequence (ESC, or the 8-bit CSI or SS3, and what follows).
 func isEscapeSequence(t []byte) bool {

@@ -264,6 +264,51 @@ func TestOutput_heldByRead(t *testing.T) {
 	}
 }
 
+// TestOutput_endRow: EndRow sends the line feed the last record left
+// owed, so that the row ends; after a write with no line's end it sends
+// CR LF; and on a fresh row, or asked twice, it sends nothing.
+func TestOutput_endRow(t *testing.T) {
+	f := newOutputFixture(t)
+	term := f.env.terminal
+
+	term.EndRow()
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("EndRow on a fresh row sent %q, want nothing", got)
+	}
+
+	f.write(t, 0, "hello\n")
+
+	if got := f.line.TakeOutput(); got != "hello\r" {
+		t.Fatalf("output %q, want the record with its line feed owed", got)
+	}
+
+	term.EndRow()
+
+	if got := f.line.TakeOutput(); got != "\n" {
+		t.Errorf("EndRow after a record sent %q, want the owed line feed", got)
+	}
+
+	term.EndRow()
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("a second EndRow sent %q, want nothing", got)
+	}
+
+	f.write(t, 0, "abc")
+	term.EndRow()
+
+	if got := f.line.TakeOutput(); got != "abc\r\n" {
+		t.Errorf("output %q, want the text and then EndRow's CR LF", got)
+	}
+
+	term.EndRow()
+
+	if got := f.line.TakeOutput(); got != "" {
+		t.Errorf("EndRow on the new row sent %q, want nothing", got)
+	}
+}
+
 // TestOutput_beforeStart: a write made before the read has a key goes out
 // at once, on a row of its own; the prompt isn't shown again (the probe's
 // R20), unless the write has IO$M_REFRESH.

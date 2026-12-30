@@ -632,6 +632,23 @@ func (d *drivenState) settle() {
 	}
 }
 
+// endRow ends the row the cursor is on, if anything stands on it: the
+// line feed the last record left owed (lfOwed) is sent, or, after a
+// write that ended with no line's end, a carriage return and a line
+// feed. On a fresh row it sends nothing. For Terminal.EndRow.
+func (d *drivenState) endRow() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	switch {
+	case d.lfOwed:
+		d.queue(nil, false)
+	case d.cursor.col != 0 || d.cursor.open:
+		d.queue([]byte("\r\n"), false)
+		d.cursor = d.cursor.newRow()
+	}
+}
+
 // holding reports whether a write must wait for the read now armed: it
 // has started, and it echoes. d.mu is held.
 func (d *drivenState) holding() bool {

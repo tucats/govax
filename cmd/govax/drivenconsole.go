@@ -89,14 +89,21 @@ func (d *drivenConsole) bind(c *console.Console) {
 	d.c = c
 }
 
-// close is govax's end at the terminal: it waits for what the console's
-// terminal still has queued to be sent (corevms.Terminal.Settle), and
-// then puts the terminal back as govax found it. Without the wait, the
-// last lines a one-shot command wrote could still be in the driver's
-// queue when govax exits, and be lost.
+// close is govax's end at the terminal: it ends the row the cursor is
+// on, if a one-shot command's last line left the cursor there
+// (corevms.Terminal.EndRow: a program's record ends with a carriage
+// return, its line feed owed to the next output, as VMS's driver sends
+// it, and the host shell's prompt would be written over the line), waits
+// for what the console's terminal still has queued to be sent
+// (Terminal.Settle), and then puts the terminal back as govax found it.
+// Without the wait, the last lines a one-shot command wrote could still
+// be in the driver's queue when govax exits, and be lost. An
+// interactive session's EXIT has ended its row already (the echo of
+// Return): EndRow sends nothing then.
 func (d *drivenConsole) close() {
 	if c := d.c; c != nil && c.RTL != nil {
 		if t := c.RTL.Terminal(); t != nil {
+			t.EndRow()
 			t.Settle()
 		}
 	}
