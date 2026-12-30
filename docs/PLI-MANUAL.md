@@ -4642,6 +4642,15 @@ and write the host's files, are declared in the same way:
 declares their constants (`HFS$K_READ`, `HFS$M_HOST`, ...) and
 conditions. The user's manual describes the routines and has an
 example. A program that calls them runs only on govax.
+
+The routines of JSONRTL, the govax JSON library, which parse a JSON
+text and return the values of the parsed document, are also declared in
+this way: `%INCLUDE JSON$PARSE;` declares that routine, and
+`%INCLUDE $JSONDEF;` declares the type codes (`JSON$K_STRING`, ...) and
+the conditions (`JSON$_SYNTAX`, ...). A string that a routine returns is
+declared `CHARACTER(*) VARYING`, so pass a VARYING variable for it.
+[The JSON library](JSON-LIBRARY.md) describes the routines and has PL/I
+examples.
 `LIB$ESTABLISH` and `LIB$REVERT` return the previous handler as a
 POINTER. An argument that is an address (such as the one `LIB$GET_VM`
 returns) is a POINTER, and an F_floating argument (such as the seconds

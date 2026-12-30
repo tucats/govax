@@ -43,7 +43,8 @@ the [govax MACRO-32 User's Manual](MACRO32-MANUAL.md), the [govax
 FORTRAN User's Manual](FORTRAN-MANUAL.md), and the [govax PL/I User's
 Manual](PLI-MANUAL.md). Tapes have a manual of their own, [Using
 tapes](USING-TAPES.md), which shows each task with an example and links
-back to the commands in this guide.
+back to the commands in this guide. [The JSON library](JSON-LIBRARY.md)
+describes JSONRTL, a library that a program calls to read JSON.
 
 ---
 
@@ -463,7 +464,7 @@ Each time govax starts, it performs these steps:
      (the run-time libraries `LIBRTL`, `LIBRTL2`, `MTHRTL`, `LBRSHR`,
      `SECURESHR`, `SECURESHRP`, `HFSRTL`, `DECC$SHR`, and `CMA$TIS_SHR`,
      the volume services `MOUNTSHR` and `DISMNTSHR`, and `FTNRTL`,
-     `PLIGRTL`, and `DCLSHR`) with `INSTALL ADD
+     `PLIGRTL`, `DCLSHR`, and `JSONRTL`) with `INSTALL ADD
      /OPEN/SHARED/HEADER_RESIDENT`, as VMS's startup installs its own, so that an
      image installed with privileges can use them,
    - and finally runs `SYS$MANAGER:SYSTARTUP_VMS.COM`, which is the
@@ -4850,7 +4851,7 @@ sparse host file and occupies only the space that its files use.
 | `[SYSTEM.SYSEXE]` | `SYS$SYSTEM` | `FCALC.EXE`, the calculator (see [FCALC](#fcalc-a-calculator)), and `PCALC.EXE`, the same program written in PL/I. `TYPE.EXE`, the TYPE command (see [TYPE](#type)). `WHAT.EXE`, the WHAT command (see [WHAT](#what-who-is-running-what)). `PAGEFILE.SYS`, the page file, when paging is on. |
 | `[SYSTEM.SYSMGR]` | `SYS$MANAGER` | `STARTUP.COM`, `SYSTARTUP_VMS.COM`, `SYLOGIN.COM`, `SYSHUTDWN.COM`, and `ADDUSER.COM`. `CONSOLE.DCL` and `DEBUG.DCL`, the command grammars for the console and the debugger. |
 | `[SYSTEM.SYSHLP]` | `SYS$HELP` | `HELPLIB.HLB`, `DBG$HELP.HLB`, and `UAFHELP.HLB`, the help libraries for DCL, the debugger, and AUTHORIZE. The help source files are in `[.SOURCES]` (the debugger's `DEBUG.HLP` and `SYSDEBUG.HLP` in `[.SOURCES.DEBUG]`, and AUTHORIZE's `AUTHORIZE.HLP` in `[.SOURCES.AUTHORIZE]`). `[.EXAMPLES]`, which is `SYS$EXAMPLES`, holds WHAT's source, command definition, help, build procedure, and `WHAT.TXT`, which explains how to turn it on. `[.EXAMPLES.FCALC]` holds the Fortran 90 sources for fcalc and `BUILDFCALC.COM`. `[.EXAMPLES.PCALC]` holds the PL/I sources and include files for PCALC and `BUILDPCALC.COM`. `[.EXAMPLES.CLI]` holds LEDGER, a PL/I example of SET COMMAND and the CLI$ routines, with its command definition files and a `README.TXT` that builds and runs it. `[.EXAMPLES.DCLSHR]` holds the PL/I sources of `TYPE.EXE` and `DCLSHR.EXE`, `BUILDDCLSHR.COM`, `MYTYPE.CLD`, and a `README.TXT` on changing TYPE. |
-| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, `MOUNTSHR.EXE` and `DISMNTSHR.EXE`, the `$MOUNT` and `$DISMOU` services, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. |
+| `[SYSTEM.SYSLIB]` | `SYS$LIBRARY`, `SYS$SHARE` | `STARLET.MLB`, the system macro library. `FORSYSDEF.TLB`, the FORTRAN definition modules. `PLIGSYSDEF.TLB`, the PL/I definition modules. `LIBRTL.EXE`, `LIBRTL2.EXE`, `MTHRTL.EXE`, `LBRSHR.EXE`, `SECURESHR.EXE`, `SECURESHRP.EXE`, `DECC$SHR.EXE`, and `CMA$TIS_SHR.EXE`, the run-time libraries, `MOUNTSHR.EXE` and `DISMNTSHR.EXE`, the `$MOUNT` and `$DISMOU` services, and `HFSRTL.EXE`, the host file library (see [Rebuilding a run-time library](#rebuilding-a-run-time-library)). `FTNRTL.EXE`, the FORTRAN run-time library. `PLIGRTL.EXE`, the PL/I run-time library. `DCLSHR.EXE`, routines for DCL commands written as programs, which TYPE uses. `JSONRTL.EXE`, the JSON library (see [The JSON library](#the-json-library-jsonrtl)). |
 | `[SYSTEM.SOURCES]` | `SYS$SOURCES` | `KERNEL.ASM` and `SSDEF.ASM`, the microkernel. The FTNRTL sources (`FTN_*.MAR`, `FTNRTL.OPT`) and `BUILDFTN.COM`. The PLIGRTL sources (`PLIRTL_*.MAR`, `PLIGRTL.OPT`) and `BUILDPLIGRTL.COM`. `STARLET.MAR`, `STARLETDEF.MAR`, and `BUILDSTARLET.COM`. The run-time libraries' sources: `RTLSHIM.MAR`, the macros they are built from, and for each library its modules (`LIB_*.MAR` for LIBRTL, `MTH_*.MAR` for MTHRTL, ...), its options file (`LIBRTL.OPT`), and its build procedure (`BUILDLIBRTL.COM`). `BUILDHELP.COM`, which rebuilds the help libraries. |
 | `[SYSTEM]` | `SYS$SYSROOT:[000000]` | `GOVAX$FILES.DAT`, the list of files that govax supplied. `GOVAX$UPDATE.LOG`, the log of the updates made at each start. |
 
@@ -15564,6 +15565,38 @@ messages include `%RMS-F-FNF, file not found` and a traceback.
 govax also provides part of the C run-time library (`DECC$`), for use
 by the microkernel.
 
+#### The JSON library (JSONRTL)
+
+JSONRTL is also a library of govax and not of VMS. Its `JSON$` routines
+parse a JSON text, in a string or in a file, and return the values of
+the parsed document: the type of a value, the elements of an array, and
+the members of an object. The library is the shareable image
+`SYS$SHARE:JSONRTL.EXE`, which is written in MACRO-32, and LINK finds
+its routines without an options file.
+
+| Routine | Function |
+|---|---|
+| `JSON$PARSE` | Parses a text in a string and returns an item for the document. |
+| `JSON$PARSE_FILE` | Parses a text in a file of any length. The default file type is `.JSON`. |
+| `JSON$FREE` | Releases a document. |
+| `JSON$TYPE` | Returns the type of an item: integer, string, boolean, array, object, null, or real. |
+| `JSON$INTEGER`, `JSON$REAL`, `JSON$BOOLEAN`, `JSON$STRING` | Return the value of an item. |
+| `JSON$COUNT` | Returns the number of elements of an array or of members of an object. |
+| `JSON$ELEMENT` | Returns the item of an element, by its index. |
+| `JSON$KEY` | Returns the key of a member, by its index. |
+| `JSON$MEMBER` | Returns the item of the value of a member, by its key. |
+
+A routine is called in the same way as a LIB$ routine and returns a
+condition value. The definitions are in `$JSONDEF`: the macro `$JSONDEF`
+in MACRO, `INCLUDE '($JSONDEF)'` in FORTRAN, and `%INCLUDE $JSONDEF;`
+with a module for each routine in PL/I.
+
+[The JSON library](JSON-LIBRARY.md) is the guide to the library. It
+describes each routine and shows how to call the library from FORTRAN,
+PL/I, and MACRO-32. The sources of the library, a sample program in
+each of the three languages, and the procedure `BUILDJSONRTL.COM`,
+which rebuilds the library, are in `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]`.
+
 #### The mathematics library
 
 All 404 names in MTHRTL are resolved, so a program in any language can
@@ -15811,6 +15844,7 @@ You can change each component in either of two places:
 | fcalc | `SYS$SYSROOT:[SYSHLP.EXAMPLES.FCALC]` | `BUILDFCALC.COM` in that directory | `internal/fcalc/src/` | `go generate ./internal/fcalc` |
 | PCALC | `SYS$SYSROOT:[SYSHLP.EXAMPLES.PCALC]` | `BUILDPCALC.COM` in that directory | `internal/pcalc/src/` | `go generate ./internal/pcalc` |
 | TYPE and DCLSHR | `SYS$SYSROOT:[SYSHLP.EXAMPLES.DCLSHR]` | `BUILDDCLSHR.COM` in that directory | `internal/dclshr/src/` | `go generate ./internal/dclshr` |
+| JSONRTL | `SYS$SYSROOT:[SYSHLP.EXAMPLES.JSON]` | `BUILDJSONRTL.COM` in that directory | `internal/jsonrtl/src/` | `go generate ./internal/jsonrtl` |
 | WHAT | `SYS$EXAMPLES` | `@SYS$EXAMPLES:BUILDWHAT` | `internal/what/src/` | `go generate ./internal/what` |
 | STARLET.MLB | `SYS$SOURCES:STARLET.MAR`, `STARLETDEF.MAR` | `@SYS$SOURCES:BUILDSTARLET` | `internal/bootdata/files/` | `go generate ./internal/bootdata` |
 

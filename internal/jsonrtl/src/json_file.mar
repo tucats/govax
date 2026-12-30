@@ -70,7 +70,7 @@ BOM:	.BYTE	^XEF,^XBB,^XBF		; U+FEFF as UTF-8: a byte order mark
 ; status = JSON$PARSE_FILE(filespec, item [, line [, column]])
 ;
 ;	filespec the file's name (a string, by descriptor). A name with no
-;		file type gets .JSON.
+;		file type gets .JSON. Blanks at the end are ignored.
 ;	item	receives the root item of the document (a longword, by
 ;		reference); 0 if the routine fails
 ;	line	receives the line of a syntax error, from 1 (a longword, by
@@ -117,7 +117,18 @@ BOM:	.BYTE	^XEF,^XBB,^XBF		; U+FEFF as UTF-8: a byte order mark
 	RET				; not a string's descriptor
 30$:	MOVL	(SP)+,R0		; the length
 	MOVL	(SP)+,R1		; the address
-	CMPL	R0,#255			; a FAB has a byte for the length
+	;
+	; Blanks at the end are not part of the name. A FORTRAN CHARACTER
+	; variable is filled out with them, and RMS refuses a name that
+	; has one.
+	;
+32$:	TSTL	R0
+	BEQL	36$
+	CMPB	-1(R1)[R0],#^A/ /
+	BNEQ	36$
+	DECL	R0
+	BRB	32$
+36$:	CMPL	R0,#255			; a FAB has a byte for the length
 	BLEQU	40$
 	MOVL	#RMS$_FNM,R0		; "error in file name"
 	RET

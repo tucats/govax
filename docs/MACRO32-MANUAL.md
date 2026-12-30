@@ -1161,7 +1161,9 @@ code that the VAX MACRO versions generate. It contains the following:
   `$SNDJBC(W)`, `$GETQUI(W)`, `$CREATE_UID`, `$MOUNT`, and `$DISMOU`.
 - **Definitions**: `$ACCDEF`, `$ATRDEF`, `$BRKDEF`, `$CLIDEF`, `$DCDEF`,
   `$DEVDEF`, `$DMTDEF` (`$DISMOU`'s flags), `$DSCDEF`, `$DVIDEF`,
-  `$FABDEF`, `$FIBDEF`, `$FORDEF`, `$IODEF`, `$JPIDEF`, `$LCKDEF`,
+  `$FABDEF`, `$FIBDEF`, `$FORDEF`, `$IODEF`, `$JPIDEF`, `$JSONDEF` (the
+  type codes and conditions of the JSON library, which [The JSON
+  library](JSON-LIBRARY.md) describes), `$LCKDEF`,
   `$LIBDEF`, `$LKIDEF`, `$LNMDEF`, `$MNTDEF` (`$MOUNT`'s item codes and
   flags), `$MSGDEF`, `$NAMDEF`, `$PQLDEF`, `$PRCDEF`, `$PRTDEF`, `$PRVDEF`,
   `$PSLDEF`, `$RABDEF`, `$RMSDEF`, `$SECDEF`, `$SSDEF`, `$SYIDEF`,

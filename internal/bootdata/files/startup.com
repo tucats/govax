@@ -239,6 +239,8 @@ $    if f$search("SYS$SHARE:PLIGRTL.EXE") .nes. "" then -
         install add sys$share:pligrtl/open/shared/header_resident
 $    if f$search("SYS$SHARE:DCLSHR.EXE") .nes. "" then -
         install add sys$share:dclshr/open/shared/header_resident
+$    if f$search("SYS$SHARE:JSONRTL.EXE") .nes. "" then -
+        install add sys$share:jsonrtl/open/shared/header_resident
 $ endif
 $!
 $! Last, the site-specific startup: your own commands, in a file govax

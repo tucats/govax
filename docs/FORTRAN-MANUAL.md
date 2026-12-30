@@ -2317,6 +2317,13 @@ INTEGER\*4 functions, with their constants (`HFS$K_READ`, `HFS$M_HOST`,
 which VMS doesn't have, so a program that calls them runs only on govax.
 The user's manual describes them.
 
+`INCLUDE '($JSONDEF)'` declares the routines of JSONRTL, the govax JSON
+library (`JSON$PARSE`, `JSON$MEMBER`, `JSON$STRING`, ...), as INTEGER\*4
+functions, with their type codes (`JSON$K_STRING`, ...) and conditions
+(`JSON$_SYNTAX`, ...). The routines parse a JSON text and return the
+values of the parsed document. [The JSON library](JSON-LIBRARY.md)
+describes them and has FORTRAN examples.
+
 **Arguments.** A numeric argument is passed by reference, and a CHARACTER
 argument by descriptor, which is what most services expect. `%VAL` passes a
 value, `%REF` passes the address of a CHARACTER value, `%DESCR` passes a

@@ -55,7 +55,7 @@ func TestStartupInstallsSharedImages(t *testing.T) {
 
 	s := consoletest.NewSystem(t, nil)
 
-	for _, name := range []string{"FTNRTL", "PLIGRTL", "DCLSHR"} {
+	for _, name := range []string{"FTNRTL", "PLIGRTL", "DCLSHR", "JSONRTL"} {
 		got := s.Run("INSTALL LIST SYS$SHARE:" + name)
 		if !strings.Contains(got, "   "+name+";") || !strings.Contains(got, "Open Hdr Shar") {
 			t.Errorf("INSTALL LIST SYS$SHARE:%s:\n%s", name, got)

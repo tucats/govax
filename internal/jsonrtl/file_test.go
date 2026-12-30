@@ -3,6 +3,8 @@ package jsonrtl_test
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -234,7 +236,8 @@ func TestParseFile(t *testing.T) {
 // parse, and leaves its optional arguments out: a file that is not
 // there (RMS's status, and no item), a directory that is not there, a
 // name too long for RMS, a descriptor of
-// no class, too few arguments, and a syntax error with the line and
+// no class, too few arguments, names with blanks after them (a FORTRAN
+// CHARACTER variable's, which are not part of the name), and a syntax error with the line and
 // column left out both ways. Then it reads good and bad files two
 // hundred times and checks that the program's memory ends where it was:
 // the text's block is freed whatever happens.
@@ -261,6 +264,15 @@ LONG:	.WORD	300			; a name of 300 characters
 LONGS:	.REPT	30
 	.ASCII	/ABCDEFGHIJ/
 	.ENDR
+PADDED:	.ASCID	/GOOD.JSON   /		; blanks after the name
+WIDE:	.WORD	300			; a short name in a variable of 300
+	.BYTE	14,1
+	.ADDRESS WIDES
+WIDES:	.ASCII	/GOOD/
+	.REPT	296
+	.ASCII	/ /
+	.ENDR
+BLANK:	.ASCID	/    /			; no name at all: the file .JSON
 NOCLAS:	.WORD	4			; a descriptor of no class
 	.BYTE	14,99
 	.ADDRESS LONGS
@@ -284,6 +296,9 @@ T_H:	.ASCIC	/bad, 4 arguments/
 T_I:	.ASCIC	/bad, no line/
 T_J:	.ASCIC	/bad, neither/
 T_K:	.ASCIC	/good, 2 arguments/
+T_L:	.ASCIC	/padded/
+T_M:	.ASCIC	/wide/
+T_N:	.ASCIC	/blank/
 
 	.PSECT	CODE,EXE,NOWRT,LONG
 ;
@@ -317,6 +332,9 @@ T_K:	.ASCIC	/good, 2 arguments/
 	FILE	T_I,4,#BAD,#ITEM,#0,#COL
 	FILE	T_J,4,#BAD,#ITEM,#0,#0
 	FILE	T_K,2,#GOOD,#ITEM
+	FILE	T_L,2,#PADDED,#ITEM
+	FILE	T_M,2,#WIDE,#ITEM
+	FILE	T_N,2,#BLANK,#ITEM
 	;
 	; Memory: a good file, a bad one, and one that is not there, 200
 	; times each.
@@ -397,6 +415,11 @@ TOP:	CLRL	-(SP)			; the value's place
 		"bad, no line " + syntax + " 00000000 -1 3",
 		"bad, neither " + syntax + " 00000000 -1 -1",
 		"good, 2 arguments " + normal + " 00000001 -1 -1",
+		// Blanks at the end of a name are dropped before RMS sees it,
+		// and before its length is judged.
+		"padded " + normal + " 00000001 -1 -1",
+		"wide " + normal + " 00000001 -1 -1",
+		"blank " + symbol("RMS$_FNF") + " 00000000 -1 -1",
 		"memory grew by 0 bytes",
 	})
 }
@@ -453,5 +476,57 @@ C_READ:	.ASCID	/!XL line !UL column !UL count !UL/
 
 	if got := s.Run("@READ"); got != want {
 		t.Errorf("@READ printed:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// TestParseFileFromHost is the guide's advice for a JSON file of the
+// host computer: COPY it to a volume, and JSON$PARSE_FILE reads the
+// copy. COPY makes a stream-LF file, which the routine reads by blocks,
+// so a line of 70,000 characters, longer than any record, is no
+// trouble. The file's name is a FORTRAN CHARACTER variable's, with
+// blanks after it.
+func TestParseFileFromHost(t *testing.T) {
+	t.Parallel()
+
+	s := newSystem(t)
+	host := filepath.Join(t.TempDir(), "long.json")
+
+	if err := os.WriteFile(host, []byte(`{"long": "`+strings.Repeat("x", 70000)+`", "n": [1, 2, 3]}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if out := s.Run(`COPY "` + host + `" LONG.JSON`); out != "" {
+		t.Fatalf("COPY printed:\n%s", out)
+	}
+
+	if out := s.Run("DIRECTORY/FULL LONG.JSON"); !strings.Contains(out, "Record format:      Stream_LF") {
+		t.Errorf("the copy's record format:\n%s", out)
+	}
+
+	s.WriteText("[TEST]HOSTFILE.F90",
+		`program hostfile`,
+		`  implicit none`,
+		`  include '($JSONDEF)'`,
+		`  integer :: sts, doc, item, n, length`,
+		`  character(len=40) :: name`,
+		`  character(len=4) :: text`,
+		`  name = 'LONG'`,
+		`  sts = json$parse_file(name, doc)`,
+		`  if (iand(sts, 1) == 0) call sys$exit(%val(sts))`,
+		`  sts = json$member(doc, 'long', item)`,
+		`  sts = json$string(item, text, length)`,
+		`  sts = json$member(doc, 'n', item)`,
+		`  sts = json$count(item, n)`,
+		`  print '(1x,a,1x,i0,1x,i0)', text, length, n`,
+		`end program hostfile`)
+
+	for _, command := range []string{"FORTRAN HOSTFILE", "LINK HOSTFILE"} {
+		if out := s.Run(command); out != "" {
+			t.Fatalf("%s printed:\n%s", command, out)
+		}
+	}
+
+	if got := s.Run("RUN HOSTFILE"); got != "xxxx 70000 3\n" {
+		t.Errorf("RUN HOSTFILE printed:\n%s", got)
 	}
 }

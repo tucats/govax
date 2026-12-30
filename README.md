@@ -289,6 +289,9 @@ and [PL/I](docs/PLI-MANUAL.md). Their examples were run on govax.
 [Running govax safely](docs/SECURITY.md) covers security, and
 [terminal scripts](docs/SCRIPTING.md) covers driving a govax terminal, or
 a real VMS system, from a script.
+[The JSON library](docs/JSON-LIBRARY.md) describes JSONRTL, a library
+written in MACRO-32 that a FORTRAN, PL/I, or MACRO-32 program calls to
+read JSON.
 [Running govax as a service](docs/GOVAX-AS-A-SERVICE.md) covers starting it
 when the host boots, on macOS, Linux, and Windows. The [release notes](docs/RELEASE.md)
 describe what is new in each version.

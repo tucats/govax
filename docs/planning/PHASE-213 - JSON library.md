@@ -332,7 +332,7 @@ may be omitted, by a 0 or by a shorter list.
 | Routine | Effect |
 |---|---|
 | `JSON$PARSE(string, item [, position])` | Parses the text. Stores the document's root item in `item`. On an error, `item` is 0, and `position` receives the number of the character, from 1, at which the text stopped being JSON. |
-| `JSON$PARSE_FILE(filespec, item [, line [, column]])` | Parses a text file of any length, its records joined by line ends (a stream's bytes as they are). A name with no type gets `.JSON`. On a syntax error, `line` and `column` locate it, both from 1. |
+| `JSON$PARSE_FILE(filespec, item [, line [, column]])` | Parses a text file of any length, its records joined by line ends (a stream's bytes as they are). A name with no type gets `.JSON`. Blanks at the end of the name are ignored (subtask 9). On a syntax error, `line` and `column` locate it, both from 1. |
 | `JSON$FREE(item)` | Releases a document. `item` must be a root item. It is set to 0. |
 | `JSON$TYPE(item, type)` | Stores the type code. For an invalid item, stores `JSON$K_INVALID` and returns `JSON$_INVITEM`. |
 | `JSON$INTEGER(item, value)` | Stores the value of an integer item. |
@@ -477,7 +477,7 @@ seconds.
    phase numbers in its prose and every example run. A short section in
    USERS-GUIDE.md beside HFSRTL's, linking to it, and the rows of its
    table of the system volume. PLI-MANUAL.md and FORTRAN-MANUAL.md
-   where they list the definition modules.
+   where they list the definition modules. *(done 2026-12-30)*
 10. **Close-out.** CLAUDE.md's map (`internal/jsonrtl`), PLAN.md's
     summary, DEVIATIONS.md if anything is left open, the Linux run
     (`tools/dockertest/run.sh`), `build -i`, and the checklist for the
@@ -892,6 +892,53 @@ JSONDEMO.COM. The examples are `internal/jsonrtl/examples/`.
 - **No defect of govax's** came up: the MACRO and FORTRAN programs ran
   as first written, apart from branch ranges.
 
+**Subtask 9, the guide.** `docs/JSON-LIBRARY.md`, in 12 sections: a
+first program, the concepts (items, types, status values, arguments,
+documents), the JSON that is accepted, a reference section for each
+routine, the conditions, a section for each language, files, memory and
+limits, the sample programs, and the sources.
+
+- **Every program in the guide is run.** A comment before a block
+  (`<!-- example NAME.EXT -->`, `<!-- output NAME -->`,
+  `<!-- file NAME.EXT -->`, `<!-- report -->`), which a rendered page
+  does not show, marks what `internal/jsonrtl`'s `TestGuideExamples`
+  reads from the guide itself: it writes the files, compiles and links
+  each program with no message allowed, runs it, and compares what it
+  prints with the block that the guide shows. The guide has six
+  programs: the first program in Fortran, PL/I, and MACRO-32; FORTRAN's
+  strings (a result that fits, `LIB$_STRTRU`, a key with blanks after
+  it); a syntax error's position; and a program that prints a document
+  of unknown structure by calling itself, in Fortran and in PL/I, both
+  printing the same nine lines. `TestGuideFacts` holds the guide's
+  tables to `vmsdef`: a section for each routine, each type code's
+  value, each condition's value and message, and the samples' report.
+  A changed output in the guide fails the test (tried).
+- **A refinement the guide turned up.** A FORTRAN program that passed a
+  file's name in a CHARACTER variable got `RMS$_FNM`: the variable's
+  blanks went to RMS as part of the name. `JSON$PARSE_FILE` now drops
+  the blanks at the end of the name before it judges the length, as
+  `JSON$PARSE` takes a text's blanks for white space. `TestParseFileErrors`
+  has three cases more (a name with blanks after it, a short name in a
+  variable of 300, a name of blanks only, which is the file `.JSON`).
+- **A host file.** A program's RMS reads no host file, so the guide
+  says to COPY one to a volume. `TestParseFileFromHost` does that with
+  a line of 70,000 characters: COPY makes a stream-LF file, which the
+  routine reads by blocks.
+- **STARTUP.COM installs JSONRTL**, as it installs FTNRTL, PLIGRTL,
+  and DCLSHR, so that an image installed with privileges may use it
+  (`TestStartupInstallsSharedImages`).
+- **The other documents.** USERS-GUIDE.md: "The JSON library
+  (JSONRTL)" after HFSRTL's section, with a table of the routines and a
+  link to the guide; `JSONRTL.EXE` in the table of the system volume;
+  a row in Appendix E's table of what is rebuilt from source; the
+  startup list; the guide named beside the other manuals.
+  FORTRAN-MANUAL.md and PLI-MANUAL.md name `$JSONDEF` where they name
+  `$HFSDEF`, and MACRO32-MANUAL.md lists it among the definition
+  macros. README.md names the guide. README.TXT in the examples
+  directory was brought to STYLE-GUIDE.md's word choices.
+- The guide's links were resolved against its headings, and its prose
+  checked for the style guide's listed words and for semicolons.
+
 ## Where things stand
 
-Subtasks 1 to 8 are done. The next is subtask 9, the guide.
+Subtasks 1 to 9 are done. The next is subtask 10, the close-out.
