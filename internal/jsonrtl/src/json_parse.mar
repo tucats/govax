@@ -1,8 +1,435 @@
 	.TITLE	JSON_PARSE - JSON$PARSE, the parser
 	.IDENT	/V1.0/
+;
+; JSON$PARSE reads a JSON text and builds the items that the routines of
+; JSON_QUERY read. JSONMAC.MAR's $JSNDEF describes the items.
+;
+; The grammar (RFC 8259) is small. A text is one value, with white space
+; allowed around it and around every punctuation mark:
+;
+;	value	an object, an array, a string, a number, true, false, or null
+;	object	{ } or { "key" : value , "key" : value ... }
+;	array	[ ] or [ value , value ... ]
+;
+; White space is a blank, a tab, a line feed, or a carriage return.
+; JSON_TEXT has the strings and the numbers.
+;
+; How the parser works
+; --------------------
+;
+; The usual way to parse a nested language is a routine that calls
+; itself for each nested value. This parser does not: a text of ten
+; thousand "[" would then need ten thousand call frames, and a program
+; must not be able to exhaust its stack by parsing a file that someone
+; else wrote. Instead, the parser is a loop that keeps track of one
+; thing, the array or object that it is inside, the "open container".
+;
+;   - "[" or "{" makes a new item, which becomes the open container. The
+;     item remembers the container that was open before it (its parent)
+;     in its JSN$L_LINK.
+;   - A finished value is added to the open container.
+;   - "]" or "}" finishes the open container. It is a finished value
+;     itself now, and its parent is the open container again.
+;   - When a value is finished and no container is open, that value is
+;     the document.
+;
+; A container does not know how many values it will hold until its
+; closing bracket, so while it is open its values are kept as a chain:
+; the container's JSN$L_VALUE points at the value added last, and each
+; value's JSN$L_LINK at the one added before it. At the closing bracket
+; the count is known, and the chain is copied into a vector of that
+; size, last value first, into the vector's last place. From then on the
+; element at an index is found at once. An object's chain has two items
+; for each member, its key (a string) and its value, and so does its
+; vector.
+;
+; An error anywhere deletes the document's zone, which gives back every
+; block allocated so far, so no path has to undo its own allocations.
+;
+; The registers, throughout JSON$$PARSE_TEXT and what it calls:
+;
+;	R6	the address of the next character
+;	R7	the address past the last character
+;	R8	the document's header
+;	R9	the open container, or 0 at the top level
+;	R10	the item made last
+;	R11	the zone's identifier
+;	R0-R5	scratch
+;
+; The conventions are in JSON_VECTOR.MAR's "Reading these sources".
+;
+	$SSDEF
 	$JSONDEF
+	$JSNDEF
+
+	.PSECT	$JSON_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+T_TRUE:	.ASCII	/true/
+T_FALSE: .ASCII	/false/
+T_NULL:	.ASCII	/null/
+
 	.PSECT	$JSON_CODE,EXE,NOWRT,PIC,SHR,LONG
-	.ENTRY	JSON$PARSE,^M<>
-	MOVL	#JSON$_INVITEM,R0
+
+;
+; status = JSON$PARSE(string, item [, position])
+;
+;	string	 the JSON text (a string, by descriptor, of any class)
+;	item	 receives the document's root item (a longword, by
+;		 reference); 0 if the routine fails
+;	position receives, when the status is JSON$_SYNTAX, the number of
+;		 the character at which the text stopped being JSON,
+;		 counted from 1 (a longword, by reference); optional. It is
+;		 the length of the text plus 1 if the text ended too soon.
+;		 0 for any other status.
+;
+; The root item is the text's one value: often an object or an array, but
+; a text that is only a number or a string is JSON too. Release the
+; document with JSON$FREE.
+;
+	.ENTRY	JSON$PARSE,^M<R2,R3,R4,R5,R6,R7,R8,R9,R10,R11>
+	CMPB	(AP),#2			; two arguments at least
+	BGEQU	10$
+	MOVL	#LIB$_WRONUMARG,R0
 	RET
+10$:	CLRL	@8(AP)			; no item, until there is one
+	CMPB	(AP),#3			; is there a position?
+	BLSSU	20$
+	MOVL	12(AP),R0
+	BEQL	20$
+	CLRL	(R0)			; 0, unless the text has a syntax error
+	;
+	; The text's length (a word) and address, from a descriptor of any
+	; class, into two longwords on the stack.
+	;
+20$:	CLRQ	-(SP)			; (SP) the length, 4(SP) the address
+	PUSHAL	4(SP)			; the address's place
+	PUSHAL	4(SP)			; the length's place
+	PUSHL	4(AP)			; the descriptor
+	CALLS	#3,G^LIB$ANALYZE_SDESC
+	BLBC	R0,90$			; not a string's descriptor
+	MOVL	(SP)+,R7		; the length
+	MOVL	(SP),R6			; the address, which stays on the stack
+	ADDL2	R6,R7			; R7 = past the last character
+	BSBW	JSON$$PARSE_TEXT
+	BLBC	R0,30$
+	MOVL	R1,@8(AP)		; the root item
+	RET
+30$:	CMPL	R0,#JSON$_SYNTAX	; a syntax error has a position
+	BNEQ	90$
+	CMPB	(AP),#3			; if the caller wants it
+	BLSSU	90$
+	MOVL	12(AP),R2
+	BEQL	90$
+	SUBL3	(SP),R1,R1		; how far into the text it is,
+	INCL	R1			;  counted from 1
+	MOVL	R1,(R2)
+90$:	RET
+
+;
+; JSON$$PARSE_TEXT - parse the characters from R6 up to R7
+;
+;	R6	the address of the first character
+;	R7	the address past the last one
+;
+; Returns the status in R0. If it is a success, R1 is the root item of a
+; new document. If it is JSON$_SYNTAX, R1 is the address of the character
+; at which the text stopped being JSON (R7 if it ended too soon). Changes
+; R0 to R11. Reached by BSBW or JSB; JSON$PARSE and JSON$PARSE_FILE share
+; it.
+;
+JSON$$PARSE_TEXT::
+	CLRL	-(SP)			; the zone's identifier comes back here
+	PUSHAL	(SP)
+	CALLS	#1,G^LIB$CREATE_VM_ZONE	; a zone with the default attributes
+	MOVL	(SP)+,R11		; R11 = the zone
+	BLBS	R0,10$
+	RSB				; no zone: nothing to give back
+10$:	MOVL	#JSD$K_SIZE,R0		; the document's header
+	BSBW	JSON$$ALLOC
+	BLBS	R0,20$
+	BRW	FAIL
+20$:	MOVL	R1,R8			; R8 = the header
+	XORL3	#JSD$K_MAGIC,R8,JSD$L_CHECK(R8)
+	MOVL	R11,JSD$L_ZONE(R8)
+	CLRL	JSD$L_ROOT(R8)
+	CLRL	R9			; no container is open
+	;
+	; A value is expected. Its first character says which kind.
+	;
+VALUE:	BSBW	SKIP_SPACE		; R0 = the next character
+	CMPB	R0,#^A/"/
+	BNEQ	10$
+	INCL	R6			; past the quote
+	JSB	JSON$$STRING		; R10 = a string item
+	BRB	50$
+10$:	CMPB	R0,#^A/{/
+	BNEQ	12$
+	BRW	OBJECT
+12$:	CMPB	R0,#^A/[/
+	BNEQ	14$
+	BRW	ARRAY
+14$:	CMPB	R0,#^A/-/
+	BEQL	20$
+	CMPB	R0,#^A/0/
+	BLSSU	30$
+	CMPB	R0,#^A/9/
+	BGTRU	30$
+20$:	JSB	JSON$$NUMBER		; R10 = an integer or a real item
+	BRB	50$
+30$:	CMPB	R0,#^A/t/
+	BEQL	TRUE
+	CMPB	R0,#^A/f/
+	BEQL	FALSE
+	CMPB	R0,#^A/n/
+	BEQL	NULL
+	BRW	SYNTAX			; nothing that a value starts with
+50$:	BLBS	R0,60$
+	BRW	FAIL
+60$:	BRW	DONE
+
+;
+; The three words. R1 is the word and R2 its length, for WORD, and then
+; the item is made.
+;
+TRUE:	MOVAB	T_TRUE,R1
+	MOVL	#4,R2
+	MOVL	#1,R3			; its value
+	BRB	BOOLEAN
+FALSE:	MOVAB	T_FALSE,R1
+	MOVL	#5,R2
+	CLRL	R3
+BOOLEAN: BSBW	WORD
+	BLBC	R0,10$
+	MOVL	#JSON$K_BOOLEAN,R0
+	BSBW	JSON$$NEW_ITEM
+	BLBC	R0,10$
+	MOVL	R3,JSN$L_VALUE(R10)
+	BRW	DONE
+10$:	BRW	FAIL
+NULL:	MOVAB	T_NULL,R1
+	MOVL	#4,R2
+	BSBW	WORD
+	BLBC	R0,10$
+	MOVL	#JSON$K_NULL,R0
+	BSBW	JSON$$NEW_ITEM
+	BLBC	R0,10$
+	BRW	DONE
+10$:	BRW	FAIL
+
+;
+; "[" or "{": a new container, which becomes the open one. If its closing
+; bracket comes next, it is empty and finished already. Otherwise an
+; array expects a value and an object a key.
+;
+ARRAY:	MOVL	#JSON$K_ARRAY,R0
+	BRB	OPEN
+OBJECT:	MOVL	#JSON$K_OBJECT,R0
+OPEN:	INCL	R6			; past the bracket
+	BSBW	JSON$$NEW_ITEM
+	BLBS	R0,10$
+	BRW	FAIL
+10$:	MOVL	R9,JSN$L_LINK(R10)	; its parent, while it is open
+	MOVL	R10,R9			; it is the open container now
+	BSBW	SKIP_SPACE
+	CMPB	JSN$B_TYPE(R9),#JSON$K_ARRAY
+	BNEQ	20$
+	CMPB	R0,#^A/]/
+	BEQL	CLOSE
+	BRW	VALUE
+20$:	CMPB	R0,#^A/}/
+	BEQL	CLOSE
+	;
+	; A member of an object: its key, a string, joins the chain like a
+	; value, then a colon, and then the value. R0 is the next character.
+	;
+KEY:	CMPB	R0,#^A/"/
+	BEQL	10$
+	BRW	SYNTAX
+10$:	INCL	R6
+	JSB	JSON$$STRING		; R10 = the key
+	BLBS	R0,20$
+	BRW	FAIL
+20$:	MOVL	JSN$L_VALUE(R9),JSN$L_LINK(R10)	; onto the chain
+	MOVL	R10,JSN$L_VALUE(R9)
+	BSBW	SKIP_SPACE
+	CMPB	R0,#^A/:/
+	BEQL	30$
+	BRW	SYNTAX
+30$:	INCL	R6
+	BRW	VALUE
+
+;
+; "]" or "}": the open container is finished. R6 is at the bracket. Its
+; chain becomes its vector, and it is a finished value in its turn.
+;
+; R2 counts the longwords: one for each element of an array, two for
+; each member of an object. The vector is filled from its end, since the
+; chain starts with the item added last.
+;
+CLOSE:	INCL	R6			; past the bracket
+	MOVL	JSN$L_LENGTH(R9),R2
+	BEQL	30$			; empty: no vector
+	CMPB	JSN$B_TYPE(R9),#JSON$K_OBJECT
+	BNEQ	10$
+	ADDL2	R2,R2
+10$:	ASHL	#2,R2,R0		; the vector's size in bytes
+	BSBW	JSON$$ALLOC
+	BLBS	R0,15$
+	BRW	FAIL
+15$:	MOVL	R1,JSN$L_DATA(R9)
+	MOVAL	(R1)[R2],R1		; past the vector's end
+	MOVL	JSN$L_VALUE(R9),R3	; the chain
+20$:	MOVL	R3,-(R1)
+	MOVL	JSN$L_LINK(R3),R3
+	SOBGTR	R2,20$
+30$:	CLRL	JSN$L_VALUE(R9)		; the chain is done with
+	MOVL	R9,R10			; the container is the value made last,
+	MOVL	JSN$L_LINK(R10),R9	;  and its parent is open again
+	;
+	; A value, R10, is finished. At the top level it is the document,
+	; and only white space may follow it. In a container it joins the
+	; chain, and a comma or the closing bracket follows.
+	;
+DONE:	TSTL	R9
+	BNEQ	10$
+	BSBW	SKIP_SPACE
+	CMPL	R6,R7			; the end of the text?
+	BNEQ	SYNTAX
+	MOVL	R10,JSD$L_ROOT(R8)
+	MOVL	R10,R1
+	MOVL	#SS$_NORMAL,R0
+	RSB
+10$:	MOVL	JSN$L_VALUE(R9),JSN$L_LINK(R10)	; onto the chain
+	MOVL	R10,JSN$L_VALUE(R9)
+	INCL	JSN$L_LENGTH(R9)	; one more element or member
+	BSBW	SKIP_SPACE
+	CMPB	JSN$B_TYPE(R9),#JSON$K_ARRAY
+	BNEQ	30$
+	CMPB	R0,#^A/]/		; an array: "]" or ","
+	BEQL	CLOSE
+	CMPB	R0,#^A/,/
+	BNEQ	SYNTAX
+	INCL	R6
+	BRW	VALUE
+30$:	CMPB	R0,#^A/}/		; an object: "}" or ","
+	BEQL	CLOSE
+	CMPB	R0,#^A/,/
+	BNEQ	SYNTAX
+	INCL	R6
+	BSBW	SKIP_SPACE
+	BRW	KEY
+
+;
+; The text is not JSON at R6 (SYNTAX), or something else failed and R0
+; says what (FAIL). The zone goes, and with it everything made so far.
+;
+SYNTAX:	MOVL	#JSON$_SYNTAX,R0
+FAIL:	PUSHL	R0			; the status, kept across the call
+	PUSHL	R11			; the zone's identifier
+	PUSHAL	(SP)			;  by reference
+	CALLS	#1,G^LIB$DELETE_VM_ZONE
+	TSTL	(SP)+			; drop the identifier
+	MOVL	(SP)+,R0
+	MOVL	R6,R1			; where the text stopped being JSON
+	RSB
+
+;
+; SKIP_SPACE - move R6 past any white space
+;
+; Returns the character that R6 is at in R0, a byte made a longword. If
+; the text has ended, R0 is -1: its low byte, ^XFF, starts nothing in
+; JSON, so a caller that compares the byte with what it expects fails as
+; it would for any wrong character, with R6 at the end. Changes R0 only.
+;
+SKIP_SPACE:
+10$:	CMPL	R6,R7
+	BGEQU	30$
+	MOVZBL	(R6),R0
+	CMPB	R0,#^A/ /
+	BEQL	20$
+	CMPB	R0,#9			; a tab
+	BEQL	20$
+	CMPB	R0,#10			; a line feed
+	BEQL	20$
+	CMPB	R0,#13			; a carriage return
+	BEQL	20$
+	RSB
+20$:	INCL	R6
+	BRB	10$
+30$:	MNEGL	#1,R0
+	RSB
+
+;
+; WORD - the text must have this word here: true, false, or null
+;
+;	R1	the word's address
+;	R2	its length
+;
+; Returns SS$_NORMAL with R6 past the word, or JSON$_SYNTAX with R6 at
+; the first character that differs (the end of the text, if it ends
+; first). Changes R0 to R2.
+;
+WORD:
+10$:	CMPL	R6,R7
+	BGEQU	20$
+	CMPB	(R6),(R1)+
+	BNEQ	20$
+	INCL	R6
+	SOBGTR	R2,10$
+	MOVL	#SS$_NORMAL,R0
+	RSB
+20$:	MOVL	#JSON$_SYNTAX,R0
+	RSB
+
+;
+; JSON$$ALLOC - allocate memory in the document's zone
+;
+;	R0	the number of bytes, more than 0
+;	R11	the zone's identifier
+;
+; Returns the status of LIB$GET_VM in R0 and the block's address in R1.
+; Changes nothing else. Reached by BSBW or JSB.
+;
+; LIB$GET_VM takes the size, the place for the address, and the zone's
+; identifier, each by reference, so each is put in a longword on the
+; stack and its address pushed.
+;
+JSON$$ALLOC::
+	CLRL	-(SP)			; 8(SP): the address comes back here
+	PUSHL	R11			; 4(SP): the zone's identifier
+	PUSHL	R0			; 0(SP): the size
+	PUSHAL	4(SP)			; the identifier's address
+	PUSHAL	12(SP)			; the address's address
+	PUSHAL	8(SP)			; the size's address
+	CALLS	#3,G^LIB$GET_VM
+	ADDL2	#8,SP			; drop the size and the identifier
+	MOVL	(SP)+,R1		; the block
+	RSB
+
+;
+; JSON$$NEW_ITEM - make an item
+;
+;	R0	the type code, JSON$K_...
+;	R8	the document's header
+;	R11	the zone's identifier
+;
+; Returns the status in R0 and the item in R10, with its check, its type,
+; and its document set and everything else 0. Changes R0, R1, and R10.
+; Reached by BSBW or JSB.
+;
+JSON$$NEW_ITEM::
+	PUSHL	R0			; the type
+	MOVL	#JSN$K_SIZE,R0
+	BSBB	JSON$$ALLOC
+	BLBC	R0,10$
+	MOVL	R1,R10
+	XORL3	#JSN$K_MAGIC,R10,JSN$L_CHECK(R10)
+	MOVL	(SP)+,JSN$B_TYPE(R10)	; the type, and zeros above it
+	MOVL	R8,JSN$L_DOC(R10)
+	CLRQ	JSN$L_VALUE(R10)	; the value and the length
+	CLRQ	JSN$L_DATA(R10)		; the data and the link
+	RSB				; R0 is still LIB$GET_VM's success
+10$:	ADDL2	#4,SP			; drop the type; R0 is the failure
+	RSB
+
 	.END

@@ -1,0 +1,418 @@
+	.TITLE	JSON_TEXT - strings and numbers, for the parser
+	.IDENT	/V1.0/
+;
+; The parser (JSON_PARSE) calls JSON$$STRING when it meets a quote and
+; JSON$$NUMBER when it meets a digit or a minus sign. Each checks the
+; characters against JSON's rules and makes the item.
+;
+; Both use the parser's registers:
+;
+;	R6	the address of the next character
+;	R7	the address past the last character of the text
+;	R8	the document's header
+;	R11	the zone's identifier
+;
+; and return the status in R0 and the new item in R10, with R6 past what
+; they read. If the characters are not JSON, the status is JSON$_SYNTAX
+; and R6 is the address of the first character that cannot be there (R7
+; if the text ended too soon). Both change R0 to R5.
+;
+; The conventions are in JSON_VECTOR.MAR's "Reading these sources".
+;
+	$SSDEF
+	$JSONDEF
+	$JSNDEF
+
+	.PSECT	$JSON_PDATA,NOEXE,NOWRT,PIC,SHR,LONG
+
+;
+; The letters that may follow a backslash (all but u), and the character
+; that each stands for, in the same order.
+;
+ESCAPES: .ASCII	%"\/bfnrt%
+DECODED: .BYTE	^A/"/,^A/\/,^A%/%,8,12,10,13,9
+N_ESCAPES = 8
+
+	.PSECT	$JSON_CODE,EXE,NOWRT,PIC,SHR,LONG
+
+;
+; JSON$$STRING - a string: R6 is at the character after the opening quote
+;
+; A string is any characters up to the next quote, except that a
+; backslash starts an escape:
+;
+;	\" \\ \/	the character itself
+;	\b \f \n \r \t	backspace, form feed, line feed, carriage return, tab
+;	\uXXXX		the character whose code is the four hexadecimal
+;			digits
+;
+; and a control character (a code below 32) may not appear as itself.
+;
+; The item holds the string's bytes with the escapes decoded. The work is
+; done in two passes, because the item's memory must be allocated before
+; anything can be copied, and how much is needed is known only at the
+; closing quote. The first pass checks every character and finds the
+; quote. No decoded string is longer than what was written (the shortest
+; escape is two characters for one byte, and \uXXXX is six characters
+; for at most three bytes), so the second pass decodes into a block of
+; the written length, and has nothing left to check.
+;
+; The bytes are not interpreted: a byte of 128 or more is copied as it
+; is, whatever character set the text is in. \uXXXX alone needs a
+; character set, and it is written as UTF-8, the one that JSON is
+; defined in. Two escapes in a row may be a surrogate pair, UTF-16's way
+; of writing a character above ^XFFFF; they become that one character. A
+; surrogate without its partner is no character, and becomes ^XFFFD, the
+; replacement character, as other JSON parsers make it.
+;
+JSON$$STRING::
+	MOVL	R6,R2			; R2 scans ahead; R6 stays at the start
+	;
+	; The first pass.
+	;
+10$:	CMPL	R2,R7
+	BGEQU	48$			; the text ended inside the string
+	MOVZBL	(R2)+,R0
+	CMPB	R0,#^A/"/
+	BEQL	50$			; the closing quote
+	CMPB	R0,#^A/\/
+	BEQL	20$
+	CMPB	R0,#32
+	BGEQU	10$			; an ordinary character
+	DECL	R2			; a control character: back to it
+	BRB	48$
+20$:	CMPL	R2,R7			; an escape: which?
+	BGEQU	48$
+	MOVZBL	(R2)+,R0
+	CMPB	R0,#^A/u/
+	BEQL	30$
+	LOCC	R0,#N_ESCAPES,ESCAPES	; one of the letters? (changes R0, R1)
+	BNEQ	10$			; yes
+	DECL	R2			; no: back to the letter
+	BRB	48$
+30$:	MOVL	#4,R3			; \u: four hexadecimal digits
+40$:	CMPL	R2,R7
+	BGEQU	48$
+	MOVZBL	(R2)+,R0
+	BSBW	HEX_DIGIT
+	BLSS	45$
+	SOBGTR	R3,40$
+	BRB	10$
+45$:	DECL	R2			; not a digit: back to it
+48$:	MOVL	R2,R6			; where the text stopped being JSON
+	MOVL	#JSON$_SYNTAX,R0
+	RSB
+	;
+	; R2 is past the closing quote. Make the item and the block for its
+	; bytes. An empty string needs no block.
+	;
+50$:	SUBL3	R6,R2,R4
+	DECL	R4			; R4 = the characters between the quotes
+	MOVL	#JSON$K_STRING,R0
+	JSB	JSON$$NEW_ITEM		; R10 = the item
+	BLBC	R0,90$
+	TSTL	R4
+	BNEQ	55$
+	MOVL	R2,R6			; empty: past the closing quote
+	RSB				; R0 is still a success
+55$:	MOVL	R4,R0
+	JSB	JSON$$ALLOC		; R1 = the block
+	BLBC	R0,90$
+	MOVL	R1,JSN$L_DATA(R10)
+	MOVL	R1,R3			; R3 = where the next byte goes
+	;
+	; The second pass: decode from R6 into R3, up to the closing quote.
+	;
+60$:	MOVZBL	(R6)+,R0
+	CMPB	R0,#^A/"/
+	BEQL	80$
+	CMPB	R0,#^A/\/
+	BEQL	70$
+	MOVB	R0,(R3)+
+	BRB	60$
+70$:	MOVZBL	(R6)+,R0		; the escape's letter
+	CMPB	R0,#^A/u/
+	BEQL	75$
+	LOCC	R0,#N_ESCAPES,ESCAPES	; R0 = 8 for the first letter ... 1
+	SUBL3	R0,#N_ESCAPES,R0	; its index, from 0
+	MOVB	DECODED[R0],(R3)+
+	BRB	60$
+75$:	BSBW	UNICODE			; R0 = the character's code
+	BSBW	UTF8			; written at R3
+	BRB	60$
+80$:	SUBL3	JSN$L_DATA(R10),R3,JSN$L_LENGTH(R10)	; the decoded length
+	MOVL	#SS$_NORMAL,R0
+90$:	RSB
+
+;
+; HEX_DIGIT - the value of a hexadecimal digit
+;
+;	R0	the character, a byte made a longword
+;
+; Returns its value, 0 to 15, in R0, or -1 if it is not a digit, with the
+; condition codes set by R0, so BLSS is "not a digit". Changes R0 only.
+;
+; Clearing bit 5 of a letter makes a lowercase one uppercase.
+;
+HEX_DIGIT:
+	CMPB	R0,#^A/0/
+	BLSSU	90$
+	CMPB	R0,#^A/9/
+	BGTRU	10$
+	SUBL2	#^A/0/,R0
+	RSB
+10$:	BICB2	#^X20,R0
+	CMPB	R0,#^A/A/
+	BLSSU	90$
+	CMPB	R0,#^A/F/
+	BGTRU	90$
+	SUBL2	#<^A/A/-10>,R0
+	RSB
+90$:	MNEGL	#1,R0
+	RSB
+
+;
+; HEX4 - the value of the four hexadecimal digits at R6
+;
+; Returns the value in R1 and R6 past the digits. The first pass has
+; checked them. Changes R0, R1, and R4.
+;
+HEX4:	CLRL	R1
+	MOVL	#4,R4
+10$:	MOVZBL	(R6)+,R0
+	BSBB	HEX_DIGIT
+	ASHL	#4,R1,R1
+	BISL2	R0,R1
+	SOBGTR	R4,10$
+	RSB
+
+;
+; UNICODE - the character that a \u escape stands for
+;
+;	R6	at the first of the four digits after "\u"
+;
+; Returns the character's code in R0 and R6 past what was read. Changes
+; R0, R1, and R4.
+;
+; Codes ^XD800 to ^XDFFF are not characters. They are the surrogates:
+; UTF-16 writes a character above ^XFFFF as a high surrogate (^XD800 to
+; ^XDBFF) and then a low one (^XDC00 to ^XDFFF), each holding ten bits of
+; the code less ^X10000. So after a high surrogate this looks for a
+; second escape that is a low one, and joins the two. If the second
+; escape is anything else, it is left unread for the string's loop, and
+; the first one becomes the replacement character.
+;
+; Reading ahead is safe. R6 is never past the closing quote, which is not
+; a backslash. A backslash always has a character after it, and "\u" has
+; four digits after it: the first pass made sure.
+;
+UNICODE:
+	BSBB	HEX4			; R1 = the code
+	MOVL	R1,R0
+	CMPL	R0,#^XD800
+	BLSSU	90$			; an ordinary character
+	CMPL	R0,#^XDFFF
+	BGTRU	90$
+	CMPL	R0,#^XDBFF
+	BGTRU	80$			; a low surrogate first: no pair
+	CMPB	(R6),#^A/\/		; a high one: does "\u" follow?
+	BNEQ	80$
+	CMPB	1(R6),#^A/u/
+	BNEQ	80$
+	PUSHL	R0			; the high surrogate
+	PUSHL	R6			; where the second escape starts
+	ADDL2	#2,R6
+	BSBB	HEX4			; R1 = the second code
+	CMPL	R1,#^XDC00
+	BLSSU	70$
+	CMPL	R1,#^XDFFF
+	BGTRU	70$
+	TSTL	(SP)+			; a pair: the second escape is read
+	MOVL	(SP)+,R0
+	SUBL2	#^XD800,R0		; the high ten bits
+	ASHL	#10,R0,R0
+	SUBL2	#^XDC00,R1		; the low ten
+	ADDL2	R1,R0
+	ADDL2	#^X10000,R0
+	RSB
+70$:	MOVL	(SP)+,R6		; not a pair: the second escape is unread
+	TSTL	(SP)+
+80$:	MOVL	#^XFFFD,R0		; the replacement character
+90$:	RSB
+
+;
+; UTF8 - write a character as UTF-8
+;
+;	R0	the character's code, up to ^X10FFFF
+;	R3	where the bytes go; moved past them
+;
+; Changes R0, R1, and R3.
+;
+; UTF-8 writes a code below ^X80 as itself, in one byte. A larger code is
+; cut into groups of six bits, from the low end. Each group goes in a
+; byte 10xxxxxx, and the bits that are left over go in a first byte whose
+; leading 1s count the bytes: 110xxxxx for two, 1110xxxx for three,
+; 11110xxx for four.
+;
+UTF8:	CMPL	R0,#^X7F
+	BGTRU	10$
+	MOVB	R0,(R3)+		; one byte
+	RSB
+10$:	CMPL	R0,#^X7FF
+	BGTRU	20$
+	ASHL	#-6,R0,R1		; two bytes: 110xxxxx
+	BISB3	#^XC0,R1,(R3)+
+	BRB	50$
+20$:	CMPL	R0,#^XFFFF
+	BGTRU	30$
+	ASHL	#-12,R0,R1		; three bytes: 1110xxxx
+	BISB3	#^XE0,R1,(R3)+
+	BRB	40$
+30$:	ASHL	#-18,R0,R1		; four bytes: 11110xxx
+	BISB3	#^XF0,R1,(R3)+
+	ASHL	#-12,R0,R1		; 10xxxxxx
+	BICB2	#^XC0,R1
+	BISB3	#^X80,R1,(R3)+
+40$:	ASHL	#-6,R0,R1		; 10xxxxxx
+	BICB2	#^XC0,R1
+	BISB3	#^X80,R1,(R3)+
+50$:	BICB3	#^XC0,R0,R1		; 10xxxxxx, the last six bits
+	BISB3	#^X80,R1,(R3)+
+	RSB
+
+;
+; JSON$$NUMBER - a number: R6 is at its first character, "-" or a digit
+;
+; A number is
+;
+;	an optional "-"
+;	"0", or a digit from 1 to 9 and then any digits
+;	optionally, "." and one or more digits
+;	optionally, "e" or "E", an optional sign, and one or more digits
+;
+; so 0, -12, 3.25, and 1E-9 are numbers, and 012, +1, .5, 1., and 1e are
+; not. (After the 0 of 012 the number is over, and the parser then finds
+; a 1 where none may be.)
+;
+; The item keeps the characters as they were written, for JSON$STRING
+; and JSON$REAL. If the number has no fraction and no exponent and fits
+; in a longword, the item is JSON$K_INTEGER and has the value too.
+; Otherwise it is JSON$K_REAL. No number is refused for its size: JSON
+; sets no limit, and checking the syntax is all that the parser does.
+;
+JSON$$NUMBER::
+	MOVL	R6,R2			; R2 scans ahead; R6 stays at the start
+	MOVL	#1,R5			; R5 = 1 while it could be an integer
+	CMPB	(R2),#^A/-/
+	BNEQ	10$
+	INCL	R2
+10$:	CMPL	R2,R7			; the whole part
+	BGEQU	58$
+	CMPB	(R2),#^A/0/
+	BNEQ	20$
+	INCL	R2			; a leading 0 stands alone
+	BRB	30$
+20$:	BSBW	DIGITS
+	BEQL	58$		; no digit
+30$:	CMPL	R2,R7			; a fraction?
+	BGEQU	60$
+	CMPB	(R2),#^A/./
+	BNEQ	40$
+	INCL	R2
+	CLRL	R5
+	BSBW	DIGITS
+	BEQL	58$
+40$:	CMPL	R2,R7			; an exponent?
+	BGEQU	60$
+	BICB3	#^X20,(R2),R0		; "e" made "E"
+	CMPB	R0,#^A/E/
+	BNEQ	60$
+	INCL	R2
+	CLRL	R5
+	CMPL	R2,R7
+	BGEQU	58$
+	CMPB	(R2),#^A/+/
+	BEQL	45$
+	CMPB	(R2),#^A/-/
+	BNEQ	50$
+45$:	INCL	R2
+50$:	BSBW	DIGITS
+	BNEQ	60$
+58$:	MOVL	R2,R6			; where the text stopped being JSON
+	MOVL	#JSON$_SYNTAX,R0
+	RSB
+	;
+	; The number is the characters from R6 up to R2. Make the item and
+	; copy them. The copy is a loop of bytes, not a MOVC3, whose length
+	; is a word: a file may hold a number of more than 65,535 digits.
+	;
+60$:	SUBL3	R6,R2,R4		; R4 = the length
+	MOVL	#JSON$K_REAL,R0		; a real, unless it proves an integer
+	JSB	JSON$$NEW_ITEM		; R10 = the item
+	BLBC	R0,90$
+	MOVL	R4,JSN$L_LENGTH(R10)
+	MOVL	R4,R0
+	JSB	JSON$$ALLOC		; R1 = the block
+	BLBC	R0,90$
+	MOVL	R1,JSN$L_DATA(R10)
+65$:	MOVB	(R6)+,(R1)+
+	SOBGTR	R4,65$			; R6 ends past the number
+	BLBC	R5,80$			; a fraction or an exponent: a real
+	;
+	; The value of an integer, from its copy. More than ten digits
+	; cannot fit a longword. Up to ten are added up in R0. EMUL
+	; multiplies two longwords and adds a third into a quadword, R2 (low)
+	; and R3 (high), so a value past 32 bits shows in R3 and is never
+	; lost. A value from 2**31 up fits only as -2**31.
+	;
+	MOVL	JSN$L_DATA(R10),R1	; R1 = the next digit
+	MOVL	JSN$L_LENGTH(R10),R4	; R4 = the digits left
+	CLRL	R5			; R5 = 1 for a negative number
+	CMPB	(R1),#^A/-/
+	BNEQ	70$
+	INCL	R1
+	DECL	R4
+	INCL	R5
+70$:	CMPL	R4,#10
+	BGTRU	80$			; too many digits: a real
+	CLRL	R0			; R0 = the value so far
+75$:	MOVZBL	(R1)+,R2
+	SUBL2	#^A/0/,R2		; the digit's value
+	EMUL	#10,R0,R2,R2		; R3'R2 = 10 * R0 + the digit
+	TSTL	R3
+	BNEQ	80$			; past 32 bits: a real
+	MOVL	R2,R0
+	SOBGTR	R4,75$
+	TSTL	R5
+	BNEQ	77$
+	TSTL	R0			; positive: at most 2**31 - 1
+	BLSS	80$
+	BRB	78$
+77$:	CMPL	R0,#^X80000000		; negative: at most 2**31
+	BGTRU	80$
+	MNEGL	R0,R0
+78$:	MOVL	R0,JSN$L_VALUE(R10)
+	MOVL	#JSON$K_INTEGER,JSN$B_TYPE(R10)
+80$:	MOVL	#SS$_NORMAL,R0
+90$:	RSB
+
+;
+; DIGITS - move R2 past the decimal digits that it is at
+;
+; Returns the number of digits passed in R0, with the condition codes set
+; by it, so BEQL is "there was none". Stops at R7. Changes R0 and R2.
+;
+DIGITS:	CLRL	R0
+10$:	CMPL	R2,R7
+	BGEQU	20$
+	CMPB	(R2),#^A/0/
+	BLSSU	20$
+	CMPB	(R2),#^A/9/
+	BGTRU	20$
+	INCL	R2
+	INCL	R0
+	BRB	10$
+20$:	TSTL	R0
+	RSB
+
+	.END

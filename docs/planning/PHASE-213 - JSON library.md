@@ -453,10 +453,11 @@ seconds.
 3. **The parser, scalars.** `JSON$PARSE` for numbers, strings, `true`,
    `false`, and `null`, with the zone and the handle check.
    `JSON$INTEGER`, `JSON$BOOLEAN`, `JSON$STRING`, `JSON$REAL`.
-   `JSONDUMP` and the first of the corpus.
+   `JSONDUMP` and the first of the corpus. *(done 2026-12-30)*
 4. **Arrays and objects.** The parser's chain of open items and the
    tables. `JSON$COUNT`, `JSON$ELEMENT`, `JSON$MEMBER`, `JSON$KEY`. The
-   error position. The rest of the corpus.
+   error position. The rest of the corpus. *(done 2026-12-30, in one
+   commit with subtask 3)*
 5. **The random test and the hard cases**: handles, memory, the
    descriptor classes, omitted arguments, long texts.
 6. **`JSON$PARSE_FILE`** (if Question 4 is accepted): RMS in MACRO-32,
@@ -600,6 +601,70 @@ volume, and a target of `embedzip/gen`.
   `%JSON-E-INVITEM, invalid JSON item`. A system starts in a quarter of
   a second, so the tests can afford one each.
 
+**Subtasks 3 and 4, the parser.** One commit for both: the parser is one
+loop, and a scalar at the top level and a scalar in an array take the
+same path through it, so there was no honest halfway point.
+
+- **`src/json_parse.mar`**: `JSON$PARSE` and the loop,
+  `JSON$$PARSE_TEXT`, which subtask 6's file routine will call too. The
+  loop keeps no stack of its own (Decision 15). While an array or an
+  object is open, its items are a chain through `JSN$L_LINK`, newest
+  first, and `JSN$L_VALUE` of the open container points at the one
+  outside it. At the closing bracket the count is known, the vector is
+  allocated, and the chain is walked once to fill the vector from its
+  end. A text nested 10,000 deep costs memory and no stack.
+- **`src/json_text.mar`**: strings and numbers. A string is read twice:
+  once to find its closing quote and its decoded length, with the error
+  position at the first character that is wrong, and once to decode it
+  into a block of exactly that length. A number is scanned by RFC 8259's
+  grammar, its text is kept, and its integer value is built with `EMUL`
+  as it goes: a number with no fraction and no exponent that does not
+  fit 32 bits becomes a real (Decision 10).
+- **The error position** is the number of the first character that
+  cannot be part of any valid text, counted from 1, and the length plus
+  1 when the text ends too soon. That is the offset of Go's
+  `json.SyntaxError` for a text with one more character after it, which
+  is how the model gets its positions.
+- **A defect of the assembler found and fixed**: `CMPB R0,#^A/[/` was
+  refused (`BADREG`), because the look ahead for an index took the `[`
+  in the character constant for one, and `#^A/,/` ended its operand at
+  the comma. The look ahead now steps over a character constant
+  (`internal/asm/operand.go`'s `asciiConstantEnd`;
+  `TestCharacterConstantOperand`). Real MACRO-32 takes both.
+- **The tests' harness** (`dump_test.go`). `testdata/jsondump.mar` is
+  the dump program: for each text of a table it prints the status and
+  the position, then walks the document with every query routine, one
+  line a fact (an integer's value, its text, its D_floating longwords,
+  a string's length and its bytes in hexadecimal, a container's count,
+  each key, whether `JSON$MEMBER` gives back the same item for that key,
+  the refusals at index 0 and count plus 1), and then frees it. The
+  texts are a second module, `CASES`, that the test generates as `.BYTE`
+  lines, so no text passes through DCL or a file's record format. The
+  model writes the same lines from `encoding/json`'s tokens, with
+  D_floating worked from the number's text as an exact fraction
+  (`dFloating`). `TestModel` holds the model's lines to lines worked by
+  hand, so that a mistake shared by the model and the program is not
+  the only thing checked.
+- **The tests.** `TestScalars` (71 texts), `TestCorpus` (the corpus,
+  `testdata/json213`: 134 valid texts against the model; 118 invalid
+  ones, each with its position worked by hand, checked against the
+  model's position and then against the library's), and `TestRawBytes`
+  (strings whose bytes are not UTF-8, which the model cannot judge,
+  against lines worked by hand: the bytes come back as they went in,
+  and a key of such bytes finds its member). Two of the corpus's
+  hand-worked positions were wrong and the model caught them; the
+  library agreed with the model from its first run.
+- **The frame's other routines**, written in subtask 2 and first run
+  here, needed no change.
+- **A full run** after subtask 2 had two failures. Console's
+  `TestLink_libraryLogicalNames` counts LINK's sources, and JSONRTL is
+  one more: its counts are raised. Multitest's `TestBrowserEDT167Oracle`
+  lost one of the page's modules to Chrome's `ERR_NETWORK_CHANGED`,
+  passed alone, and is in FLAKY-TESTS.md.
+- **Moved to subtask 5**: the cost of a zone for each document, measured
+  with the memory test.
+
 ## Where things stand
 
-Subtasks 1 and 2 are done. The next is subtask 3, the parser's scalars.
+Subtasks 1 to 4 are done. The next is subtask 5, the random test and the
+hard cases.

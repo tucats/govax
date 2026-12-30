@@ -2,6 +2,7 @@ package asm
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/tucats/govax/internal/cpu"
 	"github.com/tucats/govax/internal/vaxfloat"
@@ -121,6 +122,15 @@ func (a *Assembler) assembleOperandRec(c *cursor, inst *cpu.Instruction, opIndex
 		indexPos := 0
 
 		for !c.atEnd() && c.peek() != ',' {
+			// A character constant's text is not operand syntax: the
+			// "[" of #^A/[/ starts no index, and the "," of #^A/,/ ends
+			// no operand.
+			if end, ok := asciiConstantEnd(c.s, c.pos); ok {
+				c.pos = end
+
+				continue
+			}
+
 			if c.peek() == '[' {
 				c.next()
 
@@ -1211,4 +1221,24 @@ func (a *Assembler) generalOperand(c *cursor, deferred byte) error {
 	a.queueFixup(loc, fixPICR, x.tree())
 
 	return nil
+}
+
+// asciiConstantEnd reports whether the text of s at pos starts a
+// character constant, ^A and then the characters between two of the same
+// delimiter (^A/[/), and if so returns the position after the closing
+// delimiter. A constant with no closing delimiter is not one: the
+// expression parser reports it.
+func asciiConstantEnd(s string, pos int) (int, bool) {
+	if pos+2 >= len(s) || s[pos] != '^' || (s[pos+1] != 'A' && s[pos+1] != 'a') {
+		return 0, false
+	}
+
+	delimiter := s[pos+2]
+
+	closing := strings.IndexByte(s[pos+3:], delimiter)
+	if closing < 0 {
+		return 0, false
+	}
+
+	return pos + 3 + closing + 1, true
 }

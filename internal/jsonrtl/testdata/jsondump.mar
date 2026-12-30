@@ -1,0 +1,353 @@
+	.TITLE	JSONDUMP - parse each test text and print what JSONRTL says of it
+;
+; The tests of internal/jsonrtl link this program with a module CASES
+; that they write: a count and then a string descriptor for each JSON
+; text. For each text the program calls JSON$PARSE and prints a line
+;
+;	# number status position
+;
+; and, if there is a document, walks it with the query routines and
+; prints a line or more for each item, and last "E status item" for
+; JSON$FREE. dump_test.go writes the same lines from Go's encoding/json,
+; and the two must agree. The lines of an item:
+;
+;	I value			an integer (JSON$INTEGER), then its text and
+;				its D_floating value as for a real
+;	R			a real, then
+;	  t length		  the length of its text (JSON$STRING's len)
+;	  = hex			  the text, 32 bytes a line
+;	  D hex hex		  the two longwords of JSON$REAL's value, or
+;	  D status		  its failing status
+;	S length		a string, then its bytes as "= hex" lines
+;	T, F, N			true, false, null
+;	A count			an array, then each element (JSON$ELEMENT)
+;	O count			an object, then for each member
+;	  k length		  its key (JSON$KEY) and "= hex" lines,
+;	  m 1 or m 0		  whether JSON$MEMBER of that key is this
+;				  member, and then the value
+;	X status		a call failed that should not have
+;
+; The numbers that the routines store are longwords. Each call that must
+; fail (an index of 0 or past the end) is made too, and an "X" line is
+; printed if it does not fail as it should.
+;
+	$JSONDEF
+
+	.PSECT	DATA,NOEXE,WRT,LONG
+ITEM:	.LONG	0			; the document
+POS:	.LONG	0			; a syntax error's position
+STATUS:	.LONG	0
+COUNT:	.LONG	0			; the cases left
+NUMBER:	.LONG	0			; the case's number
+LINLEN:	.LONG	0			; a line's length ($FAO writes a word)
+LINE:	.BLKB	132
+LINDSC:	.WORD	132			; the line, for $FAO to write in
+	.BYTE	14,1
+	.ADDRESS LINE
+OUTDSC:	.WORD	0			; the line, as long as it is
+	.BYTE	14,1
+	.ADDRESS LINE
+BUF:	.BLKB	2048			; a string's bytes
+BUFDSC:	.WORD	2048
+	.BYTE	14,1
+	.ADDRESS BUF
+KEYDSC:	.WORD	0			; a key, as long as it is
+	.BYTE	14,1
+	.ADDRESS BUF
+ZERO:	.LONG	0			; an index that is never right
+
+	.PSECT	TEXT,NOEXE,NOWRT,LONG
+HEXDIG:	.ASCII	/0123456789abcdef/
+C_CASE:	.ASCID	/# !UL !XL !UL/
+C_END:	.ASCID	/E !XL !XL/
+C_INT:	.ASCID	/I !SL/
+C_T:	.ASCID	/t !UL/
+C_S:	.ASCID	/S !UL/
+C_K:	.ASCID	/k !UL/
+C_A:	.ASCID	/A !UL/
+C_O:	.ASCID	/O !UL/
+C_D:	.ASCID	/D !XL !XL/
+C_DX:	.ASCID	/D !XL/
+C_M:	.ASCID	/m !UL/
+C_X:	.ASCID	/X !XL/
+L_R:	.ASCID	/R/
+L_T:	.ASCID	/T/
+L_F:	.ASCID	/F/
+L_N:	.ASCID	/N/
+
+	.PSECT	CODE,EXE,NOWRT,LONG
+
+	.ENTRY	JSONDUMP,^M<R2,R3,R4,R5,R6,R7>
+	MOVAL	CASES,R7		; the count, then the descriptors
+	MOVL	(R7)+,COUNT
+	BNEQ	10$
+	BRW	90$
+10$:	INCL	NUMBER
+	MNEGL	#1,POS			; JSON$PARSE must set it
+	MNEGL	#1,ITEM
+	PUSHAL	POS
+	PUSHAL	ITEM
+	PUSHL	R7			; the text, by descriptor
+	CALLS	#3,G^JSON$PARSE
+	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=C_CASE,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=NUMBER,P2=STATUS,P3=POS
+	BSBW	PRINT
+	TSTL	ITEM
+	BEQL	20$
+	PUSHL	ITEM
+	CALLS	#1,DUMP
+	PUSHAL	ITEM
+	CALLS	#1,G^JSON$FREE
+	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=C_END,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=STATUS,P2=ITEM
+	BSBW	PRINT
+20$:	ADDL2	#8,R7			; the next descriptor
+	DECL	COUNT
+	BEQL	90$
+	BRW	10$
+90$:	MOVL	#1,R0
+	RET
+
+;
+; PRINT - write the LINLEN bytes of LINE
+;
+PRINT:	MOVW	LINLEN,OUTDSC
+	PUSHAQ	OUTDSC
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RSB
+
+;
+; FAILED - print "X status" for the status in R0
+;
+FAILED:	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=C_X,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=STATUS
+	BSBW	PRINT
+	RSB
+
+;
+; DUMP(item) - print an item and everything in it. The item is passed by
+; value, and 4(AP) is then the longword that the routines take by
+; reference.
+;
+T_TYPE	= -4				; the locals, from FP
+T_VAL	= -8
+T_ELEM	= -12
+T_IDX	= -16
+T_LEN	= -20
+T_DBL	= -28				; a quadword
+T_MEMB	= -32
+
+	.ENTRY	DUMP,^M<R2,R3,R4,R5,R6>
+	SUBL2	#32,SP
+	PUSHAL	T_TYPE(FP)
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$TYPE
+	BLBS	R0,10$
+	BSBW	FAILED
+	RET
+10$:	CASEL	T_TYPE(FP),#1,#6
+20$:	.WORD	INT-20$
+	.WORD	STR-20$
+	.WORD	BOOL-20$
+	.WORD	ARR-20$
+	.WORD	OBJ-20$
+	.WORD	NUL-20$
+	.WORD	REAL-20$
+	MOVL	T_TYPE(FP),R0		; no type of an item
+	BSBW	FAILED
+	RET
+
+INT:	PUSHAL	T_VAL(FP)
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$INTEGER
+	BLBS	R0,10$
+	BSBW	FAILED
+10$:	$FAO_S	CTRSTR=C_INT,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=T_VAL(FP)
+	BSBW	PRINT
+	BRB	NUMBER_TEXT
+REAL:	PUSHAQ	L_R
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	PUSHAL	T_VAL(FP)		; JSON$INTEGER must refuse a real
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$INTEGER
+	CMPL	R0,#JSON$_WRONGTYPE
+	BEQL	NUMBER_TEXT
+	BSBW	FAILED
+NUMBER_TEXT:
+	PUSHAL	T_LEN(FP)
+	PUSHAQ	BUFDSC
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$STRING
+	CMPL	R0,#1
+	BEQL	10$
+	BSBW	FAILED
+10$:	MOVAQ	C_T,R2
+	BSBW	TEXT_OUT
+	PUSHAQ	T_DBL(FP)
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$REAL
+	BLBC	R0,20$
+	$FAO_S	CTRSTR=C_D,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=T_DBL(FP),P2=T_DBL+4(FP)
+	BSBW	PRINT
+	RET
+20$:	MOVL	R0,STATUS
+	$FAO_S	CTRSTR=C_DX,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=STATUS
+	BSBW	PRINT
+	RET
+
+STR:	PUSHAL	T_LEN(FP)
+	PUSHAQ	BUFDSC
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$STRING
+	CMPL	R0,#1
+	BEQL	10$
+	BSBW	FAILED
+10$:	MOVAQ	C_S,R2
+	BSBW	TEXT_OUT
+	RET
+
+BOOL:	MNEGL	#1,T_VAL(FP)
+	PUSHAL	T_VAL(FP)
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$BOOLEAN
+	BLBS	R0,10$
+	BSBW	FAILED
+10$:	MOVAQ	L_T,R2
+	CMPL	T_VAL(FP),#1
+	BEQL	20$
+	MOVAQ	L_F,R2
+	TSTL	T_VAL(FP)
+	BEQL	20$
+	MOVL	T_VAL(FP),R0		; neither 1 nor 0
+	BSBW	FAILED
+20$:	PUSHL	R2
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+NUL:	PUSHAQ	L_N
+	CALLS	#1,G^LIB$PUT_OUTPUT
+	RET
+
+ARR:	MOVAQ	C_A,R2
+	BSBW	CONTAINER		; the count, printed, in T_VAL
+	CLRL	T_IDX(FP)
+10$:	CMPL	T_IDX(FP),T_VAL(FP)
+	BGEQU	90$
+	INCL	T_IDX(FP)
+	PUSHAL	T_ELEM(FP)
+	PUSHAL	T_IDX(FP)
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$ELEMENT
+	BLBS	R0,20$
+	BSBW	FAILED
+	RET
+20$:	PUSHL	T_ELEM(FP)
+	CALLS	#1,DUMP
+	BRB	10$
+90$:	RET
+
+OBJ:	MOVAQ	C_O,R2
+	BSBW	CONTAINER
+	CLRL	T_IDX(FP)
+10$:	CMPL	T_IDX(FP),T_VAL(FP)
+	BLSSU	20$
+	RET
+20$:	INCL	T_IDX(FP)
+	PUSHAL	T_LEN(FP)		; the key
+	PUSHAQ	BUFDSC
+	PUSHAL	T_IDX(FP)
+	PUSHAL	4(AP)
+	CALLS	#4,G^JSON$KEY
+	CMPL	R0,#1
+	BEQL	30$
+	BSBW	FAILED
+30$:	MOVAQ	C_K,R2
+	BSBW	TEXT_OUT
+	PUSHAL	T_ELEM(FP)		; the value, by its index
+	PUSHAL	T_IDX(FP)
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$ELEMENT
+	BLBS	R0,40$
+	BSBW	FAILED
+	RET
+40$:	MOVW	T_LEN(FP),KEYDSC	; and by its key
+	PUSHAL	T_MEMB(FP)
+	PUSHAQ	KEYDSC
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$MEMBER
+	BLBS	R0,50$
+	BSBW	FAILED
+50$:	CLRL	R2			; is it this member?
+	CMPL	T_MEMB(FP),T_ELEM(FP)
+	BNEQ	60$
+	INCL	R2
+60$:	$FAO_S	CTRSTR=C_M,OUTLEN=LINLEN,OUTBUF=LINDSC,P1=R2
+	BSBW	PRINT
+	PUSHL	T_ELEM(FP)
+	CALLS	#1,DUMP
+	BRW	10$
+
+;
+; CONTAINER - an array's or an object's count into T_VAL, printed with the
+; control string at R2; and the indexes that must fail, 0 and count + 1.
+;
+CONTAINER:
+	PUSHAL	T_VAL(FP)
+	PUSHAL	4(AP)
+	CALLS	#2,G^JSON$COUNT
+	BLBS	R0,10$
+	BSBW	FAILED
+10$:	$FAO_S	CTRSTR=(R2),OUTLEN=LINLEN,OUTBUF=LINDSC,P1=T_VAL(FP)
+	BSBW	PRINT
+	MNEGL	#1,T_ELEM(FP)
+	PUSHAL	T_ELEM(FP)
+	PUSHAL	ZERO
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$ELEMENT
+	BSBB	50$
+	ADDL3	#1,T_VAL(FP),T_IDX(FP)
+	MNEGL	#1,T_ELEM(FP)
+	PUSHAL	T_ELEM(FP)
+	PUSHAL	T_IDX(FP)
+	PUSHAL	4(AP)
+	CALLS	#3,G^JSON$ELEMENT
+	BSBB	50$
+	RSB
+50$:	CMPL	R0,#JSON$_BADINDEX	; the status of a bad index,
+	BNEQ	60$
+	TSTL	T_ELEM(FP)		;  and no element
+	BEQL	70$
+	MOVL	T_ELEM(FP),R0
+60$:	BSBW	FAILED
+70$:	RSB
+
+;
+; TEXT_OUT - print the length in T_LEN with the control string at R2, and
+; then the bytes of BUF in hexadecimal, 32 to a line after "= ".
+;
+TEXT_OUT:
+	$FAO_S	CTRSTR=(R2),OUTLEN=LINLEN,OUTBUF=LINDSC,P1=T_LEN(FP)
+	BSBW	PRINT
+	MOVAB	BUF,R3			; the next byte
+	MOVL	T_LEN(FP),R4		; the bytes left
+	BEQL	90$
+10$:	MOVAB	LINE,R5			; the next place in the line
+	MOVB	#^A/=/,(R5)+
+	MOVB	#^A/ /,(R5)+
+	MOVL	#32,R6
+20$:	MOVZBL	(R3)+,R0
+	ASHL	#-4,R0,R1
+	MOVB	HEXDIG[R1],(R5)+
+	BICL2	#^XFFFFFFF0,R0
+	MOVB	HEXDIG[R0],(R5)+
+	DECL	R4
+	BEQL	30$
+	SOBGTR	R6,20$
+30$:	MOVAB	LINE,R0
+	SUBL3	R0,R5,LINLEN
+	BSBW	PRINT
+	TSTL	R4
+	BNEQ	10$
+90$:	RSB
+
+	.END	JSONDUMP

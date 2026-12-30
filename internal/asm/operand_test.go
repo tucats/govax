@@ -167,3 +167,30 @@ func TestOperandCommentsStripped(t *testing.T) {
 	got := assembleBytes(t, "CLRL R0 ; comment\n")
 	requireBytes(t, got, 0xD4, 0x50)
 }
+
+// TestCharacterConstantOperand assembles operands whose character
+// constants hold characters that are operand syntax elsewhere: the "["
+// of #^A/[/ starts no index, and the "," of #^A/,/ ends no operand. The
+// bytes were worked by hand: CMPB is 91, MOVB is 90, R0 is 50; a literal
+// of 63 or less is the short literal itself, a larger one is immediate
+// mode (8F) and the byte.
+func TestCharacterConstantOperand(t *testing.T) {
+	cases := []struct {
+		src  string
+		want []byte
+	}{
+		{"CMPB R0,#^A/[/", []byte{0x91, 0x50, 0x8F, 0x5B}},
+		{"CMPB R0,#^A/]/", []byte{0x91, 0x50, 0x8F, 0x5D}},
+		{"CMPB R0,#^A/,/", []byte{0x91, 0x50, 0x2C}},
+		{"CMPB #^A/,/,R0", []byte{0x91, 0x2C, 0x50}},
+		// An index after a constant is still an index: (R1)[R2] is 42 61.
+		{"MOVB #^A/[/,(R1)[R2]", []byte{0x90, 0x8F, 0x5B, 0x42, 0x61}},
+		{"MOVB (R1)[R2],R0", []byte{0x90, 0x42, 0x61, 0x50}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.src, func(t *testing.T) {
+			requireBytes(t, assembleBytes(t, tc.src), tc.want...)
+		})
+	}
+}
