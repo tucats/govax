@@ -316,7 +316,7 @@ extended.
    clusters, image rundown and deletion (gap 5).
 5. **BIOLM, DIOLM, and the wait** (done 2026-12-29). Outstanding requests counted;
    `$CANCEL`'s use; the resource wait and RWAST (Decision 3).
-6. **BYTLM.** A temporary mailbox's charge to its job, limit and count
+6. **BYTLM** (done 2026-12-29). A temporary mailbox's charge to its job, limit and count
    (gap 6); a pending buffered request's; `$BRKTHRU`'s;
    `SS$_EXBYTLM`; the cost measured (Decision 1).
 7. **FILLM.** The open files of a job counted (Decision 6); `$OPEN` and
@@ -574,7 +574,52 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     govax the probe's limit cases now return VMS's statuses but LM
     (BYTLM, subtask 6) and LF (FILLM, subtask 7).
 
+- **Subtask 6** done: BYTLM, the job's.
+  - **What takes bytes** (`bytesOffLimit`, `outstandingBytes`):
+    - a temporary mailbox, from the limit and the count, until it is
+      deleted: `mailboxCharge`, its `bufquo` and 208 bytes rounded up to
+      64, which gives each of VMS's five numbers. `Mailbox` records the
+      job that created it and the amount, so the job pays though another
+      process holds the last channel. A permanent mailbox charges no
+      one.
+    - an open file, 192 bytes from the limit and the count
+      (`openFileBytes`), for each file `outstandingFiles` counts;
+    - a pending read of a terminal, its P2, from the count
+      (`ioRequest.bytes`). A mailbox's requests hold none, as VMS's
+      didn't. *Unconfirmed:* the probe has no terminal read measured
+      while it waits; the size is the plan's model.
+  - **The checks** (`chargeBytes(service, n, noWait)`, three rows of
+    the registry):
+    - `$CREMBX` wants the charge and 256 bytes more (the book's
+      "overhead in case of process deletion", 18.5.1), else
+      SS$_EXBYTLM. With 32,576 bytes it makes seven mailboxes of 4,000,
+      as VMS did (`TestCrembxStopsAtTheByteLimit`).
+    - `$QIO` of a terminal's read or write wants its P2. Short of it the
+      process waits, MWAIT for RSN$_JQUOTA, which SHOW SYSTEM names
+      RWQUO (*unconfirmed*: no probe case; the book calls the resource
+      "not currently used"), and the request is made again. With
+      resource wait mode off, or a transfer larger than the whole
+      limit, SS$_EXQUOTA.
+    - `$BRKTHRU` wants its message's length, the same way.
+  - **Not charged:** RMS's terminal records (Go, not `$QIO`), a
+    terminal write's bytes while it is written (it completes inside
+    the call), `$ASSIGN`'s and `$CRMPSC`'s SS$_EXBYTLM, `$GETJPI` of
+    another process, and VMS's control blocks beyond the two measured.
+    A file's 192 bytes are counted, and `$OPEN` asks for them with
+    FILLM in subtask 7.
+  - **The cost** (Decision 1's 1%). The check ran at every terminal
+    write, and as first written it allocated (a list of the job's
+    processes, a map of its files): a bare `$QIO` write went from 242
+    ns to 573. A job with no subprocess now counts its own table with no
+    allocation (`aloneInJob`, `rms.FileTable.CountOpenFiles`): 261 ns,
+    18 more. End to end, 200,000 `$QIOW` writes of a line from a MACRO
+    program take 0.63 s before and after (about 3 µs each, so the check
+    is 0.6%). No cache was needed.
+  - `TestByteChargesHeld`, `TestCrembxStopsAtTheByteLimit`,
+    `TestQIOWaitsForBytes`; `TestQuotaCounts` has the mailbox's and the
+    files' bytes.
+
 ## Where things stand
 
-Subtasks 1 to 5 of 11 done, and the probe run at VMS. Next: subtask 6,
-BYTLM.
+Subtasks 1 to 6 of 11 done, and the probe run at VMS. Next: subtask 7,
+FILLM.

@@ -502,6 +502,17 @@ func (env *Environment) breakthrough(argv []uint32) (uint32, error) {
 		}
 	}
 
+	// The message needs its bytes of the job's byte limit while the
+	// service writes it. Without them the process waits and the service
+	// is run again, unless resource wait mode is off.
+	switch st := env.chargeBytes("SYS$BRKTHRU", uint32(len(msg)), env.Process.ResourceWaitDisabled); st {
+	case 0:
+	case ioResourceWait:
+		return 0, ErrWait
+	default:
+		return st, nil
+	}
+
 	if iosb != 0 && !env.storeQuad(iosb, 0) {
 		return ssAccVio, nil
 	}

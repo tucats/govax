@@ -9262,9 +9262,26 @@ service fails with the `SS$_EXQUOTA` status instead. Unlike VMS, govax
 delivers ASTs to a process in this state and can delete it, so Ctrl/Y
 and the STOP command still work.
 
-The paging file quota is charged only when paging is on. Charging the
-byte count quota is not yet supported, so the value shown is the full
-limit. The `F$GETJPI` lexical function returns the same counts as the
+govax charges the buffered I/O byte count quota of the job for the
+following items:
+
+- each temporary mailbox, for as long as the mailbox exists
+- each open file
+- each read of a terminal that is waiting to complete
+
+A temporary mailbox and an open file reduce both the quota and the
+limit, as on VMS. For that reason, the `BYTLM` item of the `F$GETJPI`
+lexical function can return less than the limit in the authorization
+file. When the job does not have enough bytes left for a new temporary
+mailbox, the `$CREMBX` system service fails with the `SS$_EXBYTLM`
+status. A process that requests a terminal read or write of more bytes
+than remain waits until the bytes are available. SHOW SYSTEM displays
+the state of the waiting process as `RWQUO`. If the process has disabled
+resource wait mode, the `$QIO` system service fails with the
+`SS$_EXQUOTA` status instead.
+
+The paging file quota is charged only when paging is on. The `F$GETJPI`
+lexical function returns the same counts as the
 `ASTCNT`, `BIOCNT`, `DIOCNT`, `BYTCNT`, `ENQCNT`, `FILCNT`, `TQCNT`, and
 `PAGFILCNT` items.
 

@@ -101,6 +101,14 @@ type Mailbox struct {
 	// (Device.Security): $CREMBX's promsk, owned by the creator's UIC.
 	MaxMsg, BufQuo uint32
 
+	// creator is the job that created a temporary mailbox, and charge
+	// what the mailbox takes from that job's byte limit and count until
+	// it is deleted (quotause.go's bytesOffLimit), though a process of
+	// another job may hold the last channel. A permanent mailbox has
+	// neither: it charges no one.
+	creator *Job
+	charge  uint32
+
 	// The logical name $CREMBX gave it, if any: deleted with it. The
 	// table is the one the name went in (LNM$JOB_xxxxxxxx, not
 	// LNM$TEMPORARY_MAILBOX), since the process that deletes the
@@ -303,6 +311,18 @@ func serviceSysCrembx(env *Environment, argv []uint32) (uint32, error) {
 		return st, nil
 	}
 
+	// A temporary mailbox is paid for from the job's byte limit: its
+	// charge, and a reserve beyond it that the job keeps.
+	charge := uint32(0)
+
+	if prmflg == 0 {
+		charge = mailboxCharge(bufquo)
+
+		if st := env.chargeBytes("SYS$CREMBX", charge+mailboxReserve, true); st != 0 {
+			return st, nil
+		}
+	}
+
 	unit := env.Mailboxes.nextUnit(env.Devices)
 	if unit == 0 {
 		return vmsdef.Symbols["SS$_NOIOCHAN"], nil
@@ -324,6 +344,9 @@ func serviceSysCrembx(env *Environment, argv []uint32) (uint32, error) {
 	d.Security.Owner, d.Security.Protection = env.Process.UIC, promsk&0xFFFF
 
 	m := &Mailbox{Device: d, Unit: unit, Permanent: prmflg == 1, MaxMsg: maxmsg, BufQuo: bufquo}
+	if charge != 0 {
+		m.creator, m.charge = env.Process.Job, charge
+	}
 
 	if name != "" {
 		tables, err := env.Logicals.ResolveTables(table, lnm.User)

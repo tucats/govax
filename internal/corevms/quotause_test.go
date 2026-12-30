@@ -76,27 +76,39 @@ func TestQuotaCounts(t *testing.T) {
 
 	env.timers = nil
 
-	// A read of an empty mailbox pends: a buffered request, and its AST.
+	// A temporary mailbox takes its bytes from the limit and the count.
+	// A read of the empty mailbox pends: a buffered request, and its
+	// AST, and no bytes.
 	_, ch := crembx(t, env, a, 0, 0, 0, "")
 	iosb, buf := a.alloc(8), a.alloc(32)
+	mbx := mailboxCharge(defaultMailboxBufQuo)
+
+	check("a temporary mailbox", map[string]uint32{"BYTCNT": mbx, "BYTLM": mbx})
 
 	wantR0(t, mbxQIO(t, env, 5, ch, fnReadVBlk, iosb, 0x4000, buf, 32), ssNormal)
-	check("a pending read with an AST", map[string]uint32{"ASTCNT": 1, "BIOCNT": 1})
+	check("a pending read with an AST", map[string]uint32{"ASTCNT": 1, "BIOCNT": 1, "BYTCNT": mbx, "BYTLM": mbx})
 
 	// The write that completes it queues the read's AST: still charged,
 	// and the request is no longer outstanding.
 	wantR0(t, mbxQIO(t, env, 6, ch, fnWriteNow, 0, 0, a.str("hi"), 2), ssNormal)
-	check("the read completed, its AST queued", map[string]uint32{"ASTCNT": 1})
+	check("the read completed, its AST queued", map[string]uint32{"ASTCNT": 1, "BYTCNT": mbx, "BYTLM": mbx})
 
 	p.ast.queue = nil
 
-	// Files: each of an image's files counts; the terminal doesn't.
-	// (rms's TestOpenFiles has the process-permanent ones.)
+	// The mailbox's deletion gives its bytes back.
+	wantR0(t, callLNM(t, env, serviceSysDassgn, ch), ssNormal)
+	check("the mailbox deleted", nil)
+
+	// Files: each of an image's files counts, and takes its window's
+	// bytes; the terminal doesn't. (rms's TestOpenFiles has the
+	// process-permanent ones.)
 	env.files.Alloc(&rms.FileHandle{})
 	env.files.Alloc(&rms.FileHandle{})
 	env.files.Alloc(&rms.FileHandle{Console: &bytes.Buffer{}})
 
-	check("two files and the terminal open", map[string]uint32{"FILCNT": 2})
+	check("two files and the terminal open", map[string]uint32{
+		"FILCNT": 2, "BYTCNT": 2 * openFileBytes, "BYTLM": 2 * openFileBytes,
+	})
 }
 
 // TestQuotaCountsOfAJob: the pooled counts are the job's. A subprocess's

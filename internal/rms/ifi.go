@@ -267,3 +267,51 @@ func (t *FileTable) OpenFiles() []*FileHandle {
 
 	return files
 }
+
+// CountOpenFiles is len(t.OpenFiles()) without the list: a job's byte
+// limit is asked about at each terminal transfer (corevms's
+// chargeBytes), so the count allocates nothing while the table has few
+// files.
+func (t *FileTable) CountOpenFiles() int {
+	// The files seen so far, to count a stream that two entries share
+	// once. A table with more than the array holds is counted the long
+	// way.
+	var seen [16]*FileHandle
+
+	n := 0
+
+	add := func(h *FileHandle) bool {
+		if h == nil || h.IsConsole() || h.Device != nil {
+			return true
+		}
+
+		for _, s := range seen[:n] {
+			if s == h {
+				return true
+			}
+		}
+
+		if n == len(seen) {
+			return false
+		}
+
+		seen[n] = h
+		n++
+
+		return true
+	}
+
+	for _, h := range t.handles {
+		if !add(h) {
+			return len(t.OpenFiles())
+		}
+	}
+
+	for _, e := range t.permanent {
+		if !add(e.handle) {
+			return len(t.OpenFiles())
+		}
+	}
+
+	return n
+}

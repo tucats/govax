@@ -33,6 +33,14 @@ import (
 // had (pgflquota.go, job.go), and the enqueue limit its own derived count
 // (lockquota.go).
 
+// aloneInJob reports whether env's process is the only one of its job: a
+// job with no subprocess. The pooled counts of such a job are the
+// process's own, which is the common case and the cheap one: a job's
+// byte limit is asked about at each terminal transfer (chargeBytes).
+func (env *Environment) aloneInJob() bool {
+	return env.System == nil || env.Process.Job.SubprocessCount == 0
+}
+
 // jobMembers returns the processes of env's job, env among them.
 func (env *Environment) jobMembers() []*Environment {
 	if env.System == nil {
@@ -287,6 +295,14 @@ func (env *Environment) remainingTimers() uint32 {
 // outstandingFiles is how many files the processes of env's job have
 // open.
 func (env *Environment) outstandingFiles() uint32 {
+	if env.aloneInJob() {
+		if env.files == nil {
+			return 0
+		}
+
+		return uint32(env.files.CountOpenFiles())
+	}
+
 	seen := map[*rms.FileHandle]bool{}
 
 	for _, p := range env.jobMembers() {
@@ -310,11 +326,13 @@ func (env *Environment) remainingFiles() uint32 {
 // The buffered I/O byte limit (BYTLM), a job's.
 //
 // VMS charges it for the system buffers that the job's buffered I/O
-// requests hold while they are outstanding, and for a temporary mailbox:
-// its buffer quota and its control block, taken from the count and from
-// the limit itself until the mailbox is deleted (section 18.5.1). So
-// JPI$_BYTLM can be below the account's BYTLM, and JPI$_BYTCNT below
-// that.
+// requests hold while they are outstanding, and for two things that
+// last: a temporary mailbox (its buffer quota and its control block,
+// until the mailbox is deleted; section 18.5.1) and an open file (its
+// window control block, until the close). Those two are taken from the
+// count and from the limit itself, so JPI$_BYTLM can be below the
+// account's BYTLM, and JPI$_BYTCNT below that. VMS 7.1's counts gave
+// the sizes (quotacharge.go's mailboxCharge and openFileBytes).
 
 // byteLimit is JPI$_BYTLM: the job's BYTLM less what is taken from the
 // limit itself.
@@ -322,15 +340,53 @@ func (env *Environment) byteLimit() uint32 {
 	return left(env.Process.Job.Pooled.BYTLM, env.bytesOffLimit())
 }
 
-// bytesOffLimit is what is taken from the job's byte limit itself.
+// bytesOffLimit is what is taken from the job's byte limit itself: the
+// temporary mailboxes that the job created, whichever process holds a
+// channel to one now, and the job's open files.
 func (env *Environment) bytesOffLimit() uint32 {
-	return 0
+	n := openFileBytes * env.outstandingFiles()
+
+	if env.Mailboxes != nil {
+		job := env.Process.Job
+
+		for _, m := range env.Mailboxes.byDevice {
+			if m.creator == job {
+				n += m.charge
+			}
+		}
+	}
+
+	return n
 }
 
-// outstandingBytes is how many bytes the job's outstanding buffered I/O
-// requests hold.
+// outstandingBytes is how many bytes the job's pending buffered I/O
+// requests hold: its processes' pending terminal reads (chargeIO).
 func (env *Environment) outstandingBytes() uint32 {
-	return 0
+	if env.aloneInJob() {
+		return env.pendingBytes()
+	}
+
+	n := uint32(0)
+
+	for _, p := range env.jobMembers() {
+		n += p.pendingBytes()
+	}
+
+	return n
+}
+
+// pendingBytes is what the process's own pending requests hold of the
+// job's byte limit.
+func (env *Environment) pendingBytes() uint32 {
+	n := uint32(0)
+
+	for _, r := range env.pendingIO {
+		if !r.done {
+			n += r.bytes
+		}
+	}
+
+	return n
 }
 
 // remainingBytes is JPI$_BYTCNT: what is left of the job's byte limit.

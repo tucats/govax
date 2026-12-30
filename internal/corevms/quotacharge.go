@@ -32,11 +32,14 @@ const (
 	quotaTQELM              // the timer queue entry limit, a job's
 	quotaBIOLM              // the buffered I/O limit, a process's
 	quotaDIOLM              // the direct I/O limit, a process's
+	quotaBYTLM              // the buffered I/O byte limit, a job's
 )
 
 // String returns the quota's name as the authorization file has it.
 func (q quota) String() string {
-	return [...]string{quotaASTLM: "ASTLM", quotaTQELM: "TQELM", quotaBIOLM: "BIOLM", quotaDIOLM: "DIOLM"}[q]
+	return [...]string{
+		quotaASTLM: "ASTLM", quotaTQELM: "TQELM", quotaBIOLM: "BIOLM", quotaDIOLM: "DIOLM", quotaBYTLM: "BYTLM",
+	}[q]
 }
 
 // quotaCharge is one row of the registry: service's check of quota
@@ -52,6 +55,10 @@ var (
 	// ssExAstLm is SS$_EXASTLM, the newer services' status for a process
 	// with no AST left; the older ones return SS$_EXQUOTA.
 	ssExAstLm = vmsdef.Symbols["SS$_EXASTLM"]
+
+	// ssExBytLm is SS$_EXBYTLM, $CREMBX's status for a job without the
+	// bytes for a mailbox.
+	ssExBytLm = vmsdef.Symbols["SS$_EXBYTLM"]
 )
 
 // quotaCharges is the registry. A service with a W form ($QIOW, $ENQW,
@@ -94,6 +101,15 @@ var quotaCharges = []quotaCharge{
 	// forty-first read left waiting on a mailbox (testdata/quo212).
 	{"SYS$QIO", quotaBIOLM, ssExQuota, "a request to a buffered device, resource wait mode off"},
 	{"SYS$QIO", quotaDIOLM, ssExQuota, "a request to a direct device, resource wait mode off"},
+
+	// BYTLM, the job's. A temporary mailbox takes its bytes for as long
+	// as it exists, and VMS 7.1 returned SS$_EXBYTLM for the mailbox that
+	// the job had no bytes for (testdata/quo212, the case LM). A read or
+	// a write of a terminal needs its transfer's bytes, and $BRKTHRU its
+	// message's; their statuses are the manual's.
+	{"SYS$CREMBX", quotaBYTLM, ssExBytLm, "when it creates a temporary mailbox"},
+	{"SYS$QIO", quotaBYTLM, ssExQuota, "a read or a write of a terminal, resource wait mode off"},
+	{"SYS$BRKTHRU", quotaBYTLM, ssExQuota, "resource wait mode off"},
 }
 
 // chargeStatus returns the status that service's check of q returns when
@@ -154,22 +170,124 @@ func (env *Environment) chargeTimer(service string) uint32 {
 // subprocess outlived STOP. govax delivers ASTs to the waiting process
 // and deletes it when asked, so that Ctrl/Y, $FORCEX, and STOP still
 // work on a program that has used up its limit.
+//
+// A read or a write of a terminal needs its transfer's bytes of the
+// job's byte limit as well (ioBytes), which a read holds while it is
+// pending. Without them the process waits for the job's quota, or gets
+// SS$_EXQUOTA. A transfer larger than the whole limit gets the status
+// at once, since no wait could end.
 func (env *Environment) chargeIO(req *ioRequest) uint32 {
 	q, remaining := quotaBIOLM, env.remainingBufferedIO
 	if isDirectIO(req.channel.Device) {
 		q, remaining = quotaDIOLM, env.remainingDirectIO
 	}
 
-	if remaining() > 0 {
+	noWait := env.Process.ResourceWaitDisabled ||
+		req.channel.Device.DevClass == iodev.DeviceClassMailbox && req.modified(ioModNoRSWait)
+
+	if remaining() == 0 {
+		if noWait {
+			return chargeStatus("SYS$QIO", q)
+		}
+
+		_ = env.waitOn(sched.StateMWAIT, sched.ResourceAST, resourceBoost, func() bool { return remaining() > 0 })
+
+		return ioResourceWait
+	}
+
+	need := ioBytes(req)
+	if need == 0 {
 		return 0
 	}
 
-	noWait := req.channel.Device.DevClass == iodev.DeviceClassMailbox && req.modified(ioModNoRSWait)
-	if env.Process.ResourceWaitDisabled || noWait {
-		return chargeStatus("SYS$QIO", q)
+	st := env.chargeBytes("SYS$QIO", need, noWait)
+	if st == 0 {
+		req.bytes = need
 	}
 
-	_ = env.waitOn(sched.StateMWAIT, sched.ResourceAST, resourceBoost, func() bool { return remaining() > 0 })
+	return st
+}
+
+// ioBytes is how many bytes of the job's byte limit a $QIO request
+// needs: a terminal's read or write, the size of its transfer (P2),
+// which is the system buffer that VMS's terminal driver allocates for
+// it. Nothing else needs any. A mailbox's messages are charged to the
+// mailbox's own buffer quota, which the job paid for when it created
+// the mailbox: VMS 7.1's counts showed no bytes held by a read or a
+// write left waiting on one (testdata/quo212, the case MB). A disk's or
+// a tape's transfer is direct I/O, which uses no system buffer.
+func ioBytes(req *ioRequest) uint32 {
+	if req.channel.Device.DevClass != iodev.DeviceClassTT || !terminalTransferFunctions[req.function] {
+		return 0
+	}
+
+	return req.p[1]
+}
+
+// terminalTransferFunctions are the terminal functions that move data:
+// the reads and the writes.
+var terminalTransferFunctions = map[uint32]bool{
+	ioCode("IO$_READVBLK"):    true,
+	ioCode("IO$_READLBLK"):    true,
+	ioCode("IO$_READPBLK"):    true,
+	ioCode("IO$_TTYREADALL"):  true,
+	ioCode("IO$_TTYREADPALL"): true,
+	ioCode("IO$_READPROMPT"):  true,
+	ioCode("IO$_WRITEVBLK"):   true,
+	ioCode("IO$_WRITELBLK"):   true,
+	ioCode("IO$_WRITEPBLK"):   true,
+}
+
+// chargeBytes is service's check of the job's byte limit for n bytes: 0
+// if the job has them left, else what the caller is to return. What the
+// service then makes (a mailbox, a pending request) holds the charge
+// (bytesOffLimit, outstandingBytes).
+//
+// A service that never waits for a quota ($CREMBX) passes noWait true,
+// and gets its status from the registry. One that does ($QIO, $BRKTHRU)
+// passes whether resource wait mode is off for the call. With the mode
+// on and n no more than the job's whole limit, chargeBytes records the
+// process's wait for the job's quota and returns ioResourceWait: the
+// service returns ErrWait and is run again when the bytes are there.
+// The state is MWAIT for RSN$_JQUOTA, which SHOW SYSTEM shows as RWQUO
+// (unconfirmed: the probe has no case of it).
+func (env *Environment) chargeBytes(service string, n uint32, noWait bool) uint32 {
+	if n <= env.remainingBytes() {
+		return 0
+	}
+
+	if noWait || n > env.byteLimit() {
+		return chargeStatus(service, quotaBYTLM)
+	}
+
+	_ = env.waitOn(sched.StateMWAIT, sched.ResourceJobQuota, resourceBoost, func() bool { return n <= env.remainingBytes() })
 
 	return ioResourceWait
+}
+
+// Sizes of the byte limit's charges, from VMS 7.1's counts
+// (testdata/quo212).
+const (
+	// mailboxOverhead is what a temporary mailbox costs beyond its
+	// buffer quota, and mailboxChargeUnit the unit that the sum is
+	// rounded up to: the probe's mailboxes of 16, 1000, 1056, 2000, and
+	// 4000 bytes cost 256, 1216, 1280, 2240, and 4224.
+	mailboxOverhead   = 208
+	mailboxChargeUnit = 64
+
+	// mailboxReserve is what $CREMBX wants left beyond the mailbox's
+	// charge, "overhead in case of process deletion" (VAX/VMS Internals
+	// and Data Structures, section 18.5.1).
+	mailboxReserve = 256
+
+	// openFileBytes is what each open file costs: its window control
+	// block. The probe's $OPEN took 192 bytes and its $CLOSE returned
+	// them.
+	openFileBytes = 192
+)
+
+// mailboxCharge is what a temporary mailbox with the buffer quota bufquo
+// takes from its job's byte limit and count.
+func mailboxCharge(bufquo uint32) uint32 {
+	return (bufquo + mailboxOverhead + mailboxChargeUnit - 1) / mailboxChargeUnit * mailboxChargeUnit
 }

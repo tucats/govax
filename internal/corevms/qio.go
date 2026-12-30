@@ -122,6 +122,10 @@ type ioRequest struct {
 	// for by the request itself.
 	noFlag bool
 
+	// bytes is what the request holds of its job's byte limit while it
+	// is pending (chargeIO): a terminal read's transfer size.
+	bytes uint32
+
 	// done is set once the request has completed (or been cancelled);
 	// cancelled says it was cancelled. A driver holding a pending
 	// request drops it once it's done.
@@ -367,9 +371,10 @@ func (env *Environment) queueIO(argv []uint32) (uint32, *ioRequest) {
 		}
 	}
 
-	// And one left of its I/O limit, BIOLM or DIOLM. With none, the
-	// process waits for one of its requests to complete and makes this
-	// request again, unless resource wait mode is off.
+	// And one left of its I/O limit, BIOLM or DIOLM, and a terminal
+	// transfer's bytes of the job's byte limit. Without them the process
+	// waits and makes this request again, unless resource wait mode is
+	// off.
 	switch st := env.chargeIO(req); st {
 	case 0:
 	case ioResourceWait:
