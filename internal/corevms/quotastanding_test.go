@@ -67,3 +67,40 @@ func TestStandingCharges(t *testing.T) {
 		}
 	}
 }
+
+// TestWaitCommandHoldsATimerEntry: DCL's WAIT in a process holds one of
+// its job's timer queue entries for as long as the process waits, as a
+// timer request does; a wait for something else holds none.
+func TestWaitCommandHoldsATimerEntry(t *testing.T) {
+	parent, _ := fixture()
+	child := newSubprocess(t, parent)
+
+	limit := parent.Process.Job.Pooled.TQELM
+	never := func() bool { return false }
+
+	if got := parent.remainingTimers(); got != limit {
+		t.Fatalf("before any wait %d timer queue entries are left of %d", got, limit)
+	}
+
+	// A wait that isn't the WAIT command's.
+	_ = child.WaitUntil(never, 0)
+	child.waiting = child.pendingWait
+
+	if got := parent.remainingTimers(); got != limit {
+		t.Errorf("a wait for the host holds a timer queue entry: %d left of %d", got, limit)
+	}
+
+	// The WAIT command's.
+	_ = child.TimerWait(never, 0)
+	child.waiting = child.pendingWait
+
+	if got := parent.remainingTimers(); got != limit-1 {
+		t.Errorf("while a subprocess is in WAIT its job has %d timer queue entries left, want %d", got, limit-1)
+	}
+
+	child.waiting = nil
+
+	if got := parent.remainingTimers(); got != limit {
+		t.Errorf("after the wait %d timer queue entries are left of %d", got, limit)
+	}
+}

@@ -82,7 +82,7 @@ func (c *Interpreter) countDown(cli *subprocessCLI, req sysman.ShutdownRequest, 
 		due := start.Add(time.Duration(req.Minutes-next) * minute)
 		for time.Now().Before(due) {
 			cli.interrupted = false
-			c.waitUntil(func() bool { return false }, due)
+			c.waitUntil(func() bool { return false }, due, false)
 		}
 
 		left = next

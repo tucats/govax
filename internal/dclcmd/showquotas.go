@@ -64,10 +64,13 @@ func processQuotasReport(env *corevms.Environment) []string {
 	// (pgflquota.go), and VMS's SHOW shows a signed count.
 	pageFile := strconv.FormatInt(int64(int32(item("PAGFILCNT"))), 10)
 
-	// The subprocesses left are this process's, as JPI$_PRCCNT counts
-	// them, of the job's PRCLM.
+	// The subprocesses left are the job's, of its PRCLM: every
+	// subprocess of the job counts, whichever process created it
+	// (JPI$_JOBPRCCNT). VMS 7.1's SHOW in a subprocess showed 8 of a
+	// PRCLM of 10 with two subprocesses in the job, where the
+	// subprocess's own JPI$_PRCCNT was 0 (testdata/quo212's D5).
 	subprocesses := "0"
-	if limit, used := item("PRCLM"), item("PRCCNT"); limit > used {
+	if limit, used := item("PRCLM"), item("JOBPRCCNT"); limit > used {
 		subprocesses = strconv.FormatUint(uint64(limit-used), 10)
 	}
 

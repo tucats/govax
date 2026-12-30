@@ -80,6 +80,12 @@ type waitCondition struct {
 	// nobody to run, waits in the host for it (idle.go's hostWait) rather
 	// than having the process try again.
 	hostTimed bool
+
+	// timer says the wait is DCL's WAIT command, a subprocess's or a
+	// session's (TimerWait). On VMS that is a timer request, which
+	// holds a timer queue entry of the job's (quotause.go's
+	// outstandingTimers).
+	timer bool
 }
 
 // The boost classes govax gives the events that end each kind of wait.

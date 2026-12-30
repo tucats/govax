@@ -239,8 +239,9 @@ func (env *Environment) remainingDirectIO() uint32 {
 // outstandingTimers is how many timer queue entries env's job holds:
 // the timer requests of its processes, the wakeups that its processes
 // asked for (in whichever process's queue they wait), the temporary
-// common event flag clusters that it created, and what its processes'
-// command interpreters hold (quotastanding.go).
+// common event flag clusters that it created, a WAIT command that one of
+// its processes is in, and what its processes' command interpreters
+// hold (quotastanding.go).
 func (env *Environment) outstandingTimers() uint32 {
 	job := env.Process.Job
 	n := uint32(0)
@@ -257,6 +258,13 @@ func (env *Environment) outstandingTimers() uint32 {
 
 		if p.Process.Job == job {
 			n += p.cliCharge().timers
+
+			// DCL's WAIT is a timer request on VMS: its creator saw a
+			// subprocess's WAIT as one entry fewer (testdata/quo212's
+			// D6). govax's is a wait for the host's time (WaitUntil).
+			if w := p.waiting; w != nil && w.timer {
+				n++
+			}
 		}
 
 		for _, t := range p.timers {

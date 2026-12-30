@@ -335,7 +335,7 @@ extended.
    at random up to and past each limit, in a multiuser system that must
    stay up, other users' counts untouched. Standing charges
    (Decision 4).
-10. **The probe's answers.** After the author's run: `TestQuo212Oracle`
+10. **The probe's answers.** (done 2026-12-29) After the author's run: `TestQuo212Oracle`
     holds govax to the capture, its known differences listed and
     checked for stale entries (Phase 211's `probe211` pattern); sizes
     and standing charges set from it.
@@ -768,8 +768,41 @@ For subtask 11's table and DEVIATIONS.md, known before any work:
     mode210's oracle (49 against VMS's 48, the session's Ctrl/T).
     `TestStandingCharges` (corevms); `TestSpawn_rules`' limits (console).
 
+- **Subtask 10 done: `TestQuo212Oracle`.**
+  - The probe at govax, each command's output held to VMS's capture
+    line for line, through Phase 211's `probe211` (which gained
+    `prepare` and `atVMS`). `TestQuo212Runs`, which only ran the probe,
+    is gone: the oracle runs it.
+  - **The session made the VAX's first** (`quo212Session`): SYSTEM's
+    BYTLM 32768, Ctrl/T enabled, PFCDEFAULT 64. With that, the image
+    cases AA, TM, AS, MB, EF, FI, LK, LA, LT, LW, LM, LB, LQ, and LF
+    equal VMS's with nothing taken out: every count after every
+    request, the number of requests each limit had room for, each
+    status.
+  - **RW's subprocess in VMS's D cases** (`quo212AtVMS`). QU212W was
+    still in SYSTEM's job at the VAX when D1 to D6 ran, and its charges
+    are a constant in every count there: 2 files, 2176 bytes, 1
+    subprocess, 1 AST of its creator's. With them taken out of VMS's
+    side, D1 to D4 equal govax's (DCL's OPEN and CLOSE, a procedure, a
+    nested one, `/OUTPUT`), which holds subtask 7's rules to VMS line
+    by line. D7, D8, D9, and DA match with only each system's own
+    things normalized.
+  - **Two fixes the oracle asked for.** SHOW PROCESS/QUOTAS's
+    "Subprocess quota" is the job's count (JPI$_JOBPRCCNT), not the
+    process's own: VMS's subprocess showed 8 of 10 where its own
+    PRCCNT was 0 (D5). DCL's WAIT in a subprocess or a session holds a
+    timer queue entry of the job's (`TimerWait`): its creator saw 29
+    of 30 (D6).
+  - **Listed differences**, each with its reason, stale entries
+    failing: TT (the out-of-band AST, which govax accepts and doesn't
+    keep), RW (govax delivers an AST to a process in RWAST), D5 (256
+    bytes in a subprocess that a waiting SPAWN made: a small mailbox
+    of DCL's, by its size), D6 (384 bytes of count, the creator's
+    terminal read seen from its subprocess).
+  - `TestWaitCommandHoldsATimerEntry` (corevms).
+
 ## Where things stand
 
-Subtasks 1 to 9 of 11 done, and the probe run at VMS. Next: subtask 10,
-`TestQuo212Oracle`. For the close-out: HELP's texts (SHOW PROCESS,
-AUTHORIZE's /CPUTIME, SHOW LOGICAL).
+Subtasks 1 to 10 of 11 done, and the probe run at VMS. Next: subtask
+11, the close-out. For it: HELP's texts (SHOW PROCESS, AUTHORIZE's
+/CPUTIME, SHOW LOGICAL).

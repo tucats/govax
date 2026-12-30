@@ -217,7 +217,29 @@ before the command ran. The log is complete.
 
 ## The tests
 
-multitest's `TestQuo212Runs` runs the probe at govax, as `govax probe`
-runs it at VMS, and checks that every case writes its lines. Once the
-capture from VMS is in `vax/`, `TestQuo212Oracle` compares govax with
-it, case by case, with a list of the differences that Phase 212 leaves.
+multitest's `TestQuo212Oracle` runs the probe at govax, as `govax
+probe` runs it at VMS, and compares each command's output with the
+capture in `vax/`, line for line.
+
+Before the probe runs, the test makes govax's session the VAX's
+(`quo212Session`): SYSTEM's BYTLM of 32768, Ctrl/T enabled as well as
+Ctrl/Y (DCL holds an AST for each), and a PFCDEFAULT of 64.
+
+Two things are taken out of the comparison:
+
+- What is each system's own (`quo212Normalize`): times, process
+  identifications, the node, the paging file quota, a detached
+  process's accounting, and the commands that govax's batch job echoes
+  in its log (the VAX's login turns verification off).
+- What RW left in the VAX's session (`quo212AtVMS`). VMS could not
+  delete RW's subprocess, QU212W, which was still in SYSTEM's job when
+  D1 to D6 ran. Its charges are the same in every count of those cases:
+  two open files, 2176 bytes, a subprocess, and one AST of its
+  creator's. The test takes them out of VMS's counts.
+
+The cases that still differ are listed with their reasons
+(`quo212Differences`): TT (the out-of-band AST), RW (govax delivers an
+AST to a process in RWAST), D5 (256 bytes in a subprocess that a
+waiting SPAWN made), and D6 (384 bytes of the creator's terminal read,
+seen from its subprocess). A case of the list that comes to match
+fails the test.

@@ -67,6 +67,16 @@ func (env *Environment) WaitUntil(over func() bool, deadline uint64) error {
 	return err
 }
 
+// TimerWait is WaitUntil for DCL's WAIT command, which is a timer
+// request on VMS: while the process waits, the wait holds one of its
+// job's timer queue entries (quotause.go's outstandingTimers).
+func (env *Environment) TimerWait(over func() bool, deadline uint64) error {
+	err := env.WaitUntil(over, deadline)
+	env.pendingWait.timer = true
+
+	return err
+}
+
 // WaitFor is a shim's way to wait until over reports true, in LEF, woken
 // with a timer's boost: a wait for something another process does, which
 // the scheduler tests at each of its calls. deadline, when not 0, is the

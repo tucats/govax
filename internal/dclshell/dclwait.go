@@ -59,7 +59,7 @@ func (c *Interpreter) waitCommand(r *dcl.Result) error {
 		defer c.advanceClock(e.SystemTime(), uint64(ticks), start)
 	}
 
-	c.waitUntil(func() bool { return false }, deadline)
+	c.waitUntil(func() bool { return false }, deadline, true)
 
 	return nil
 }
@@ -97,7 +97,7 @@ func (c *Interpreter) CommandWait(ready func() bool, limit time.Duration) (waite
 	for {
 		start := time.Now()
 
-		if !c.waitUntil(ready, start.Add(left)) {
+		if !c.waitUntil(ready, start.Add(left), false) {
 			return true, false
 		}
 
@@ -221,8 +221,10 @@ func (c *Interpreter) commandInterrupted() (resume bool) {
 // waitUntil waits until ready reports true or the host's time reaches
 // deadline, the other processes running meanwhile, or until an attention
 // key is typed at the process's terminal: it reports whether one was. The
-// key is left for DCL to act on.
-func (c *Interpreter) waitUntil(ready func() bool, deadline time.Time) (interrupted bool) {
+// key is left for DCL to act on. timer says the wait is the WAIT
+// command's own, which holds a timer queue entry of the job's while a
+// subprocess or a session waits (corevms's TimerWait).
+func (c *Interpreter) waitUntil(ready func() bool, deadline time.Time, timer bool) (interrupted bool) {
 	done := func() bool { return !time.Now().Before(deadline) || ready() }
 
 	// A subprocess's or a session's wait ends at a Ctrl/Y too, when the
@@ -231,7 +233,9 @@ func (c *Interpreter) waitUntil(ready func() bool, deadline time.Time) (interrup
 		over := func() bool { return done() || cli.interrupted || c.forcedExitPending() }
 
 		for !over() {
-			cli.handBack(cliYield{kind: yieldTimer, over: over, deadline: c.machineDeadline(time.Until(deadline))})
+			cli.handBack(cliYield{
+				kind: yieldTimer, over: over, deadline: c.machineDeadline(time.Until(deadline)), timer: timer,
+			})
 		}
 
 		return cli.interrupted || c.forcedExitPending()

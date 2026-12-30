@@ -53,6 +53,11 @@ type probe211 struct {
 	// for a probe whose program waits on a timer while the script types.
 	hostClock bool
 
+	// prepare, if set, makes govax's session the VAX's before the probe
+	// runs: what the account and its login there had that a new govax
+	// hasn't.
+	prepare func(t *testing.T, s *multitest.System)
+
 	// skip are the cases that aren't compared: the first and the last,
 	// which show the system's name, the time, and the files' sizes.
 	skip []string
@@ -60,6 +65,11 @@ type probe211 struct {
 	// normalize takes out of one command's output what belongs to each
 	// system and not to the rule that the case asks about.
 	normalize func(id string, lines []string) []string
+
+	// atVMS, if set, changes one command's output in VMS's record
+	// alone, before normalize: for what the VAX's session carried into
+	// a case from the cases before it, which govax's does not.
+	atVMS func(id string, lines []string) []string
 
 	// differences are the cases whose output is expected to differ from
 	// VMS's, each with its reason. The test fails when one of them
@@ -88,6 +98,10 @@ func (p probe211) run(t *testing.T) {
 		s.C.QueueFile = queues
 		s.C.RTL.System.SetQueueFile(queues)
 		s.Dispatch("START/QUEUE/MANAGER")
+	}
+
+	if p.prepare != nil {
+		p.prepare(t, s)
 	}
 
 	sel := termscript.Selection{Cases: p.cases}
@@ -202,7 +216,12 @@ func (p probe211) run(t *testing.T) {
 		}
 
 		for i := range w {
-			gl, wl := normalize(id, g[i].out), normalize(id, w[i].out)
+			theirs := w[i].out
+			if p.atVMS != nil {
+				theirs = p.atVMS(id, slices.Clone(theirs))
+			}
+
+			gl, wl := normalize(id, g[i].out), normalize(id, theirs)
 			if slices.Equal(gl, wl) {
 				continue
 			}

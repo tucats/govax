@@ -344,6 +344,10 @@ type cliYield struct {
 	status   uint32
 	over     func() bool
 	deadline uint64
+
+	// timer says a yieldTimer is the WAIT command's own wait, which
+	// holds a timer queue entry of the job's (corevms's TimerWait).
+	timer bool
 }
 
 // errCLIAborted is the panic that unwinds an interpreter whose process
@@ -868,6 +872,10 @@ func (c *Interpreter) cliCommand(env *corevms.Environment, _ []uint32) (uint32, 
 
 		case yieldTimer:
 			cli.yielded = nil
+
+			if y.timer {
+				return 0, cli.env.TimerWait(y.over, y.deadline)
+			}
 
 			return 0, cli.env.WaitUntil(y.over, y.deadline)
 
