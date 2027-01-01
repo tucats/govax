@@ -114,3 +114,121 @@ func TestIdleKeysKeepSession(t *testing.T) {
 		t.Errorf("typing ALICE was closed (%d keys):\n%s", typed, a.Transcript())
 	}
 }
+
+// idleWarn is the start of the warning that comes before the idle timeout.
+const idleWarn = "%GOVAX-W-IDLEWARN, idle session closes in"
+
+// TestIdleWarning: an idle session is warned once before it is closed,
+// its half-typed line kept; a key after the warning keeps the session,
+// and the next idle time has a warning of its own.
+func TestIdleWarning(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice}})
+
+	console, err := s.LoginConsole("SYSTEM")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A limit of 4 seconds warns after 2.
+	s.C.RTL.System.SetIdleLimit(4 * time.Second)
+
+	warnings := func() int { return strings.Count(a.Transcript(), idleWarn) }
+
+	a.Feed("WRITE SYS$OUTPUT \"ke")
+
+	if err := s.RunUntil(func() bool { return warnings() == 1 || a.Env.Deleted }); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if a.Env.Deleted {
+		t.Fatalf("ALICE was closed with no warning:\n%s", a.Transcript())
+	}
+
+	// The line being typed is written again after the warning, and the
+	// rest of it, typed now, ends it.
+	_, after, _ := strings.Cut(a.Transcript(), idleWarn)
+	if !strings.Contains(after, "WRITE SYS$OUTPUT \"ke") {
+		t.Errorf("the line being typed wasn't written again:\n%s", a.Transcript())
+	}
+
+	a.Type("pt\"")
+
+	if err := s.RunUntil(func() bool { return strings.Contains(a.Transcript(), "\nkept") || a.Env.Deleted }); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if a.Env.Deleted {
+		t.Fatalf("ALICE was closed though she typed:\n%s", a.Transcript())
+	}
+
+	// Left alone now, she is warned again, once, and closed.
+	if err := s.RunUntil(func() bool { return a.Env.Deleted }); err != nil {
+		t.Fatalf("%v\n%s", err, a.Transcript())
+	}
+
+	if n := warnings(); n != 2 {
+		t.Errorf("%d warnings, want 2:\n%s", n, a.Transcript())
+	}
+
+	if warned, closed := strings.LastIndex(a.Transcript(), idleWarn), strings.Index(a.Transcript(), "%GOVAX-W-IDLE,"); closed < warned {
+		t.Errorf("closed before the warning:\n%s", a.Transcript())
+	}
+
+	if strings.Contains(console.Transcript(), idleWarn) {
+		t.Errorf("the console was warned:\n%s", console.Transcript())
+	}
+}
+
+// TestIdleWarningRefused: a terminal that refuses the broadcast gets no
+// warning, and is closed all the same.
+func TestIdleWarningRefused(t *testing.T) {
+	if testproc.Isolate(t) {
+		return
+	}
+
+	s := multitest.New(t, multitest.Options{System: true, Accounts: []corevms.UserAccount{alice, bob}})
+
+	if _, err := s.LoginConsole("SYSTEM"); err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := s.Login("ALICE")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	b, err := s.Login("BOB")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a.Type("SET BROADCAST=NOURGENT", "WRITE SYS$OUTPUT \"set\"")
+	b.Type("SET TERMINAL/NOBROADCAST", "WRITE SYS$OUTPUT \"set\"")
+
+	if err := s.RunUntil(func() bool {
+		return strings.Contains(a.Transcript(), "\nset") && strings.Contains(b.Transcript(), "\nset")
+	}); err != nil {
+		t.Fatalf("%v\nALICE:\n%s\nBOB:\n%s", err, a.Transcript(), b.Transcript())
+	}
+
+	s.C.RTL.System.SetIdleLimit(time.Second)
+
+	if err := s.RunUntil(func() bool { return a.Env.Deleted && b.Env.Deleted }); err != nil {
+		t.Fatalf("%v\nALICE:\n%s\nBOB:\n%s", err, a.Transcript(), b.Transcript())
+	}
+
+	for name, text := range map[string]string{"ALICE": a.Transcript(), "BOB": b.Transcript()} {
+		if strings.Contains(text, idleWarn) || !strings.Contains(text, "%GOVAX-W-IDLE,") {
+			t.Errorf("%s:\n%s", name, text)
+		}
+	}
+}

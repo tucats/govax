@@ -21,11 +21,21 @@ import (
 // gone out: a hang-up, so the session's processes are deleted as for any
 // lost connection (hangup.go). The console is never closed.
 //
+// The user is warned first, a minute before the line closes (idleLead),
+// by a broadcast of class URGENT: whatever is typed of a line stays, and
+// any key starts the clock again. As with any broadcast, a terminal set
+// NOBROADCAST, or with URGENT disabled (SET BROADCAST), doesn't get it;
+// its line is closed all the same.
+//
 // The time is the host's: a person's absence, not the machine's.
 
 // idleLookInterval is how often the System looks at its terminals for
 // the idle timeout, at most.
 const idleLookInterval = 100 * time.Millisecond
+
+// idleWarning is how long before the idle timeout closes a line its user
+// is warned.
+const idleWarning = time.Minute
 
 // idleTimeout is the System's idle limit and its last look.
 type idleTimeout struct {
@@ -37,9 +47,18 @@ type idleTimeout struct {
 // The machine's.
 func (sys *System) SetIdleLimit(d time.Duration) { sys.idleLogout.limit = d }
 
-// idleMessage is what an idle terminal is sent before its line closes.
-// The unit is singular for one ("1 minute"), as VMS's !%S makes it.
-func idleMessage(d time.Duration) string {
+// idleLead is how long before the end of limit the warning is sent:
+// idleWarning, or half of a limit too short for that (a limit of one
+// minute warns 30 seconds before), so that there is always idle time
+// before the warning and time to act after it.
+func idleLead(limit time.Duration) time.Duration {
+	return min(idleWarning, limit/2)
+}
+
+// idleTime is d in words, in minutes if it is a whole number of them, in
+// seconds if not. The unit is singular for one ("1 minute"), as VMS's !%S
+// makes it.
+func idleTime(d time.Duration) string {
 	n, unit := int64(d/time.Second), "second"
 	if d >= time.Minute && d%time.Minute == 0 {
 		n, unit = int64(d/time.Minute), "minute"
@@ -49,11 +68,23 @@ func idleMessage(d time.Duration) string {
 		unit += "s"
 	}
 
-	return fmt.Sprintf("%%GOVAX-W-IDLE, no input for %d %s - connection closed", n, unit)
+	return fmt.Sprintf("%d %s", n, unit)
+}
+
+// idleMessage is what an idle terminal is sent before its line closes,
+// after the limit d.
+func idleMessage(d time.Duration) string {
+	return "%GOVAX-W-IDLE, no input for " + idleTime(d) + " - connection closed"
+}
+
+// idleWarningMessage is the warning sent when an idle terminal's line has
+// d left before it closes.
+func idleWarningMessage(d time.Duration) string {
+	return "%GOVAX-W-IDLEWARN, idle session closes in " + idleTime(d) + " - press any key to keep it"
 }
 
 // serviceIdle closes each session terminal that has been idle for the
-// limit (see above). The machine's.
+// limit, and warns each that soon will be (see above). The machine's.
 func (sys *System) serviceIdle() {
 	limit := sys.idleLogout.limit
 	if limit <= 0 {
@@ -94,10 +125,23 @@ func (sys *System) serviceIdle() {
 			since = lastKey
 		}
 
-		if now.Sub(since) >= limit {
+		lead := idleLead(limit)
+
+		switch idle := now.Sub(since); {
+		case idle >= limit:
 			t.idleClosed = true
 			t.write("\n" + idleMessage(limit) + "\n")
 			d.closeLine(false)
+
+		case idle < limit-lead:
+			// A key came, or another read waits: the next idle time has a
+			// warning of its own.
+			t.idleWarned = false
+
+		case !t.idleWarned:
+			// Once, whether or not the terminal takes it.
+			t.idleWarned = true
+			sys.notice(t, "\a\a"+idleWarningMessage(lead)+"\r\n", BroadcastUrgent)
 		}
 	}
 }

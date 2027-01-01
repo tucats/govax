@@ -364,9 +364,13 @@
                                      idle while a read waits at its
                                      terminal and no key is typed; a
                                      running program is never idle.  The
-                                     console is never closed.  A system
-                                     that listens for users warns at its
-                                     start while it is 0.
+                                     user is warned one minute before the
+                                     connection closes (halfway through a
+                                     limit of 1), and any key keeps the
+                                     session.  The console is never
+                                     closed.  A system that listens for
+                                     users warns at its start while it
+                                     is 0.
 
        vax.multiuser.pending        The most connections that each
                                      listener, SSH's and the web's, lets

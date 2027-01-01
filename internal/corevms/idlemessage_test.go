@@ -27,3 +27,35 @@ func TestIdleMessage(t *testing.T) {
 		}
 	}
 }
+
+// TestIdleWarningMessage holds the warning to its time: a minute before
+// the limit, half of a limit under two minutes, and its text to a
+// terminal's 80 columns.
+func TestIdleWarningMessage(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		limit, lead time.Duration
+		want        string
+	}{
+		{15 * time.Minute, time.Minute, "%GOVAX-W-IDLEWARN, idle session closes in 1 minute - press any key to keep it"},
+		{2 * time.Minute, time.Minute, "%GOVAX-W-IDLEWARN, idle session closes in 1 minute - press any key to keep it"},
+		{time.Minute, 30 * time.Second, "%GOVAX-W-IDLEWARN, idle session closes in 30 seconds - press any key to keep it"},
+	}
+
+	for _, tc := range cases {
+		lead := idleLead(tc.limit)
+		if lead != tc.lead {
+			t.Errorf("%v: warned %v before, want %v", tc.limit, lead, tc.lead)
+		}
+
+		got := idleWarningMessage(lead)
+		if got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.limit, got, tc.want)
+		}
+
+		if len(got) > 80 {
+			t.Errorf("%v: %d columns: %q", tc.limit, len(got), got)
+		}
+	}
+}

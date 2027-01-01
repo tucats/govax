@@ -5167,7 +5167,9 @@ closed 2 seconds later regardless of what the client has done
 still waits for a client that stopped reading. The idle timeout
 (`corevms/idlelogout.go`) is a hang-up as well: a terminal whose read has
 been armed, with no key typed, for `vax.multiuser.idle` minutes of host time
-is sent `%GOVAX-W-IDLE` and closed. The default, 0, means no timeout. A
+is sent `%GOVAX-W-IDLE` and closed. One minute earlier it is sent a warning,
+`%GOVAX-W-IDLEWARN`, as a broadcast of class URGENT, which leaves the read and
+the line being typed as they were. The default, 0, means no timeout. A
 program that computes or writes has no armed read, so it is never idle, and
 the console is never closed.
 

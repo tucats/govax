@@ -121,9 +121,11 @@ type Terminal struct {
 	ignored, quiet, hangUpSeen bool
 
 	// idleSince is when the System first saw a read waiting at the
-	// terminal, zero while none waits; idleClosed, that the idle timeout
-	// has closed it (idlelogout.go). The machine's.
+	// terminal, zero while none waits; idleWarned, that its user has been
+	// warned that the idle timeout will soon close it; idleClosed, that it
+	// has (idlelogout.go). The machine's.
 	idleSince  time.Time
+	idleWarned bool
 	idleClosed bool
 
 	// brkOff is the broadcast classes SET BROADCAST has disabled at the

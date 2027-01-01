@@ -1043,3 +1043,12 @@ importing leaf types.)*
   volume; `dclcmd`, `librtl`, and `anl` import `ondisk.Uic`,
   `volume.ErrDirectoryName`, and `vmstime`; `tools/odscheck` is a module
   of its own).
+- **2027-01-01** — The idle timeout warns first, at the author's request:
+  one minute before the line closes (half the limit when it is under two
+  minutes), the terminal is sent `%GOVAX-W-IDLEWARN, idle session closes in
+  1 minute - press any key to keep it`, a broadcast of class URGENT with the
+  bell, so that a line partly typed is kept and written again. A key starts
+  the clock again, and the next idle time has a warning of its own. A
+  terminal that refuses the broadcast is closed without one
+  (`corevms/idlelogout.go`; multitest's `TestIdleWarning` and
+  `TestIdleWarningRefused`).

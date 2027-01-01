@@ -5886,8 +5886,8 @@ govax's Go routines have ended by then, so the caller gets what the first signal
   - **Closing.** A logged-in client is asked every 30 seconds whether it is still there,
     and its connection is taken as lost (a hang-up) after 3 intervals unanswered.
     `vax.multiuser.idle` closes a session that has had a read waiting at its terminal,
-    with no key typed, for that many minutes, with `%GOVAX-W-IDLE` and a hang-up. VMS
-    has no idle timeout of its own.
+    with no key typed, for that many minutes, with `%GOVAX-W-IDLE` and a hang-up, after a
+    warning one minute before (`%GOVAX-W-IDLEWARN`). VMS has no idle timeout of its own.
   - **EDIT at an SSH terminal** runs the host editor on a host pseudo-terminal the
     session relays, for an account the host's gate lets through (SYSPRV), and not on
     Windows. VMS's EDIT is EDT or TPU, at the terminal itself.

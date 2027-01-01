@@ -808,7 +808,7 @@ the console:
   logins and break-in evasion](#failed-logins-and-break-in-evasion)
   gives the rules and the settings that change them.
 - `vax.multiuser.idle`, a number of minutes, closes a session that
-  waits for input for that long.
+  waits for input for that long. The user is warned one minute before.
 
 #### 8. Shutting down
 
@@ -2367,6 +2367,19 @@ in the same way, after the following message:
 %GOVAX-W-IDLE, no input for 30 minutes - connection closed
 ```
 
+One minute before that, the user receives a warning:
+
+```text
+%GOVAX-W-IDLEWARN, idle session closes in 1 minute - press any key to keep it
+```
+
+Any key keeps the session, and the count of idle minutes starts again.
+With a limit of 1 minute, the warning comes after 30 seconds. The warning
+is a broadcast of class URGENT. It does not disturb a line that is
+partly typed, and a terminal that is set to NOBROADCAST, or that has
+disabled the class with `SET BROADCAST=NOURGENT`, does not receive it.
+Such a session is still closed.
+
 #### Accounts for SSH users
 
 A user can log in over SSH to any account that has a password and that
@@ -3319,7 +3332,7 @@ these keys. Its clock always follows the host's time, regardless of
 | `vax.multiuser.hostkey` | The host file that holds the SSH host key of the system. | `ssh_host_ed25519_key` in the root directory |
 | `vax.multiuser.host` | Whether users who log in with SSH or from a browser, and the processes and batch jobs they start, can use host files, host programs, and container files: when true, with `SYSPRV`, as at the console. When false, they can't whatever their privileges (see [Host programs and the host's gate](#host-programs-and-the-hosts-gate)). | false |
 | `vax.multiuser.unprivileged` | Whether privileged accounts are kept from remote logins. When true, govax refuses a login with SSH or from a browser to every account that holds a privilege that gives control of the system (`BYPASS`, `CMEXEC`, `CMKRNL`, `DETACH`, `DOWNGRADE`, `LOG_IO`, `PFNMAP`, `PHY_IO`, `SETPRV`, `SHARE`, `SYSNAM`, `SYSPRV`, `UPGRADE`) or of the logins of its UIC group (`GRPNAM`, `GRPPRV`), authorized or by default, and to every account whose UIC group is `MAXSYSGROUP` or lower, SYSTEM included. Such an account logs in at the console only (see [Privileged accounts and remote logins](#privileged-accounts-and-remote-logins)). | false |
-| `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The console is never closed. 0 means no limit, and a multiuser system that listens warns of it at its start (`%GOVAX-W-NOIDLE`). | 0 |
+| `vax.multiuser.idle` | The number of minutes that a session can be idle before its connection is closed and its processes are deleted. A session is idle while a read waits at its terminal and no key is typed; a running program is never idle. The user is warned one minute before the connection closes (`%GOVAX-W-IDLEWARN`), or halfway through a limit of 1. The console is never closed. 0 means no limit, and a multiuser system that listens warns of it at its start (`%GOVAX-W-NOIDLE`). | 0 |
 | `vax.multiuser.pending` | The most connections that each listener, SSH's and the web's, lets wait for a login at once, from 1 to 1000. One past it is closed at once; users already logged in are never affected. | 10 |
 | `vax.multiuser.pending.address` | The most of those from one address, or one IPv6 /64 network, which counts as one address, from 1 to 1000. Raise it when your users share an address. | 3 |
 | `vax.multiuser.grace` | The seconds that a connection has to log in before it is closed, from 10 to 600. | 60 |
