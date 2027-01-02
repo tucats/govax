@@ -410,9 +410,10 @@ func TestBackupTapeOptions(t *testing.T) {
 	// /TAPE_EXPIRATION, in MUA0:.
 	expiry := loadReel(t, s, "MUA0", false)
 
-	run("BACKUP A.TXT MUA0:EXP.BCK/REWIND/LABEL=EXP001/TAPE_EXPIRATION=31-DEC-2030", "OVERWRITE\n", "LBLOVRWRITE", "10000001")
+	// The date is one that no run of the test will have passed.
+	run("BACKUP A.TXT MUA0:EXP.BCK/REWIND/LABEL=EXP001/TAPE_EXPIRATION=30-JUN-2095", "OVERWRITE\n", "LBLOVRWRITE", "10000001")
 
-	if labels := reelLabels(t, expiry); len(labels) < 2 || labels[1][47:53] != "030365" {
+	if labels := reelLabels(t, expiry); len(labels) < 2 || labels[1][47:53] != "095181" {
 		t.Errorf("HDR1's expiration: %q", labels)
 	}
 

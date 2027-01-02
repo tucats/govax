@@ -7,10 +7,12 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tucats/govax/internal/console"
 	"github.com/tucats/govax/internal/console/consoletest"
 	"github.com/tucats/govax/internal/testproc"
+	"github.com/tucats/govax/internal/vmsdef"
 	"github.com/tucats/govax/internal/vmserrors"
 )
 
@@ -110,6 +112,9 @@ func TestSel139Probe(t *testing.T) {
 	compareSel139(t, "SEL139T", string(vmsTerminal), terminal, sel139Known)
 }
 
+// sel139Start is when VMS's run of the probe began (vax/sel139.log).
+var sel139Start = time.Date(2026, 12, 3, 11, 28, 57, 0, time.Local)
+
 // sel139Volume is a console with testdata/sel139's volume mounted on DUA1,
 // as its exchange volume is on the VAX, every procedure on it, the
 // queue manager started, and SYSTEM's privileges; dispatch runs a line
@@ -117,12 +122,22 @@ func TestSel139Probe(t *testing.T) {
 func sel139Volume(t *testing.T) (*console.Console, *bytes.Buffer, func(string) string, string) {
 	t.Helper()
 
-	// The host's clock: F$TIME's marks must be the clock RMS dates the
-	// files by, the host's. The deterministic clock (which WAIT moves on)
+	// A clock that runs as the host's: F$TIME's marks must be the clock RMS
+	// dates the files by. The deterministic clock (which WAIT moves on)
 	// keeps close to it here, but drifts by the host time commands take.
 	setSetting(t, "vax.hardware.clock", "true")
 
 	c, buf := scheduledConsole(t, longQuantum, brbSelf)
+
+	// The clock starts when VMS's run did: the probe asks what has expired
+	// by TODAY, of a file that expires in 2030. The boot and the login,
+	// which the console dated by the host, go with it, for /SINCE=LOGIN
+	// and BOOT.
+	began := time.Now()
+	c.RTL.System.Clock = func() uint64 { return vmsdef.Time(sel139Start.Add(time.Since(began))) }
+	c.RTL.System.BootTime = vmsdef.Time(sel139Start)
+	c.RTL.Process.LoginTime = vmsdef.Time(sel139Start)
+
 	d := console.NewDispatcher(c, consoletest.ConsoleGrammar(t))
 	dispatch := func(line string) string {
 		t.Helper()

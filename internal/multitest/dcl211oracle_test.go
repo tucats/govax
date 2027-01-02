@@ -182,7 +182,7 @@ var (
 	dcl211Node = regexp.MustCompile(`(?:SIMVAX|GOVAX)\$`)
 
 	// dcl211Time is an absolute time's text.
-	dcl211Time = regexp.MustCompile(`\d?\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`)
+	dcl211Time = regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`)
 
 	// dcl211Job is a job's logical name table.
 	dcl211Job = regexp.MustCompile(`LNM\$JOB_[0-9A-F]{8}`)

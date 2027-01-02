@@ -36,8 +36,9 @@ func TestTapeDirectory(t *testing.T) {
 		"T.TXT;1             V.TXT;1             E.TXT;1             \n\n" +
 		"Total of 3 files.\n"
 
-	// A tape file is dated at 00:00 of the day it was written.
-	today := strings.ToUpper(time.Now().Format("02-Jan-2006"))
+	// A tape file is dated at 00:00 of the day it was written, a one-digit
+	// day padded with a blank, as VMS writes it.
+	today := strings.ToUpper(time.Now().Format("_2-Jan-2006"))
 
 	dates := "   1/1        " + today + " 00:00:00.00   <None specified>\n" +
 		"   <None specified>   <No backup recorded>   <None specified>   <None specified>\n" +

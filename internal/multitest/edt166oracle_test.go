@@ -205,13 +205,15 @@ func edt166Split(t *testing.T, capture string) (map[string][]edt166Step, []strin
 	return cases, order
 }
 
-// edt166Normal is what the oracle reads as any: a date and time, a file
-// ID, and Ctrl/T's status line.
+// edt166Normal is what the oracle reads as any: a date and time, its day
+// two characters (VMS pads a one-digit day with a blank, which goes with
+// it, so that a run on any day of the month lines up with the capture), a
+// file ID, and Ctrl/T's status line.
 var edt166Normal = []struct {
 	re   *regexp.Regexp
 	with string
 }{
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "<time>"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "<time>"},
 	{regexp.MustCompile(`File ID \(\d+,\d+,\d+\)`), "File ID (<fid>)"},
 	{regexp.MustCompile(`(?m)^\S+::\S+ +\d\d:\d\d:\d\d .*$`), "<ctrl/t>"},
 }

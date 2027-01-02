@@ -48,7 +48,10 @@ var fil211Differences = map[string]string{
 }
 
 var (
-	fil211Date = regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`)
+	// fil211Date is a date and time, its day two characters: VMS pads a
+	// one-digit day with a blank, which goes with it.
+	fil211Date = regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`)
+
 	fil211Node = regexp.MustCompile(`_(GOVAX|SIMVAX)\$`)
 )
 

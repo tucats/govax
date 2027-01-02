@@ -174,7 +174,7 @@ var dev192Masks = []struct {
 	with string
 }{
 	// OPCOM's times, a batch job's entry.
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "DATE TIME"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "DATE TIME"},
 	{regexp.MustCompile(`\d\d:\d\d:\d\d\.\d\d`), "TIME"},
 	{regexp.MustCompile(`entry \d+\)`), "entry n)"},
 	// The alarms of VMS's SET AUDIT image's own mailboxes and its

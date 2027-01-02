@@ -122,7 +122,7 @@ var vol194Masks = []struct {
 	// The file IDs files are given, and the times: SHOW TIME's, and the
 	// files' dates (rms's TestRetention holds their rules).
 	{regexp.MustCompile(`File ID:  \(\d+,\d+,\d+\)`), "File ID:  (n,n,0)"},
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d`), "DATE TIME"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d`), "DATE TIME"},
 	// LB194's blocks: block 0, the boot block VMS's INITIALIZE writes and
 	// govax's leaves zero, shown once the marker is gone (J01, J03, J04);
 	// a marker's, which holds the time the probe made it; and where the

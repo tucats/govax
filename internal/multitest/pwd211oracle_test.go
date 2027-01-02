@@ -55,7 +55,7 @@ var pwd211Differences = map[string]string{
 }
 
 // pwd211Date is a date and time as AUTHORIZE's SHOW writes one.
-var pwd211Date = regexp.MustCompile(`\d?\d-[A-Z]{3}-\d{4} \d\d:\d\d`)
+var pwd211Date = regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d`)
 
 // pwd211Queprio is the queue priority in AUTHORIZE's SHOW.
 var pwd211Queprio = regexp.MustCompile(`Queprio: +\d+`)

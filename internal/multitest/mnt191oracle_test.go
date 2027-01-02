@@ -181,7 +181,7 @@ var mnt191Masks = []struct {
 }{
 	// OPCOM's times, a batch job's entry, a request's number (in OPCOM's
 	// lines and the REPLY typed with it).
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "DATE TIME"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "DATE TIME"},
 	{regexp.MustCompile(`\d\d:\d\d:\d\d\.\d\d`), "TIME"},
 	{regexp.MustCompile(`entry \d+\)`), "entry n)"},
 	{regexp.MustCompile(`(?i)(request) \d+`), "$1 n"},

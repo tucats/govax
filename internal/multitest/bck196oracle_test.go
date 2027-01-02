@@ -100,7 +100,7 @@ var bck196Masks = []struct {
 	with string
 }{
 	// The times: a save set's date, its files', DIRECTORY's.
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d\.\d\d)?`), "DATE TIME"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d\.\d\d)?`), "DATE TIME"},
 	// The operating system's version a summary records, VMS's V7.1 and
 	// govax's V7.3 (SYS$VERSION).
 	{regexp.MustCompile(`OpenVMS VAX version V7\.[13]`), "OpenVMS VAX version V7.n"},

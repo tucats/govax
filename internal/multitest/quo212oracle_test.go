@@ -79,7 +79,7 @@ var quo212Rules = []struct {
 	re   *regexp.Regexp
 	with string
 }{
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "<time>"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "<time>"},
 	{regexp.MustCompile(`Process ID:   [0-9A-F]{8}`), "Process ID:   <pid>"},
 	{regexp.MustCompile(`created process is [0-9A-F]{8}`), "created process is <pid>"},
 	{regexp.MustCompile(`Node: \S+ +Process name:`), "Node: <node> Process name:"},

@@ -35,9 +35,9 @@ import (
 // part compared.
 //
 // What can't read the same on two systems is evened out first: the
-// times, WHAT's CPU times and durations, the PIDs (each named by the
-// process its line shows), the day of the month, and the system volume's
-// name and directories in INSTALL LIST's headings. The job's file is
+// dates and times, WHAT's CPU times and durations, the PIDs (each named by
+// the process its line shows), and the system volume's name and
+// directories in INSTALL LIST's headings. The job's file is
 // compared with its device evened out, but only a physical device's name
 // is evened out, so a concealed one still shows.
 func TestWhat159OnVMSOracle(t *testing.T) {
@@ -182,7 +182,7 @@ func round3Lines(t *testing.T, text string) []string {
 		with    string
 	}{
 		{regexp.MustCompile(`^(WHAT on \S+ at )[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d,`), "${1}TIME,"},
-		{regexp.MustCompile(`(Submitted )[ \d]\d(-[A-Z]{3}-\d{4}) \d\d:\d\d:\d\d\.\d\d`), "${1}DD${2} TIME"},
+		{regexp.MustCompile(`(Submitted )[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d`), "${1}DATE TIME"},
 		{regexp.MustCompile(`_SIMVAX\$[A-Z]{3}\d+:`), "_SIMVAX$$DISK:"},
 		{regexp.MustCompile(`^DISK\$\w+:<[^>]*>\.EXE$`), "DISK$$VOLUME:<DIRECTORY>.EXE"},
 	}

@@ -60,7 +60,7 @@ var dcl211bDifferences = map[string]string{
 var (
 	// dcl211bMinute is a date with a time to the minute, as BACKUP/LIST
 	// writes a file's.
-	dcl211bMinute = regexp.MustCompile(`\d?\d-[A-Z]{3}-\d{4} \d\d:\d\d`)
+	dcl211bMinute = regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d`)
 
 	// dcl211bClock is the time of day on REPLY's line.
 	dcl211bClock = regexp.MustCompile(`\d\d:\d\d:\d\d$`)

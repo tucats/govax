@@ -145,7 +145,7 @@ var drv198Masks = []struct {
 	{regexp.MustCompile(`(Owner process ID +)[0-9A-F]{8}`), "${1}pid....."},
 	{regexp.MustCompile(`(created process is )[0-9A-F]{8}`), "${1}pid....."},
 	// SHOW TIME's answer (the Y cases).
-	{regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "dd-MMM-yyyy hh:mm:ss"},
+	{regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d(\.\d\d)?`), "dd-MMM-yyyy hh:mm:ss"},
 	// Carriage returns, as tp197's oracle drops them.
 	{regexp.MustCompile(`\r`), ""},
 	// A job's logical name table, named for an address of the system's.

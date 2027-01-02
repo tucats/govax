@@ -221,8 +221,8 @@ var bck201Masks = append(append([]struct {
 	// rms200b's mask takes with the line ends before it (W03).
 	{regexp.MustCompile(`BACKUP> NEW\n`), "BACKUP> NEW"},
 	// A listed file's creation time: when the probe's files were put on
-	// each system's disk.
-	{regexp.MustCompile(`(?m)^(\[[^\n]*;\d+ +\d+  )\d\d-[A-Z]{3}-\d{4} \d\d:\d\d$`), "${1}dd-MMM-yyyy hh:mm"},
+	// each system's disk, a one-digit day padded with a blank.
+	{regexp.MustCompile(`(?m)^(\[[^\n]*;\d+ +\d+  )[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d$`), "${1}dd-MMM-yyyy hh:mm"},
 }...)
 
 // bck201Cases is each case's output, by case id, with bck201Masks

@@ -348,7 +348,7 @@ func opa185Do(t *testing.T, s *multitest.System, e opa185Event) {
 // opa185Times are a record's times: dates and times of day, and a
 // broadcast's sender and time.
 var (
-	opa185Date   = regexp.MustCompile(`\d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d(\.\d\d)?)?`)
+	opa185Date   = regexp.MustCompile(`[ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d(:\d\d(\.\d\d)?)?`)
 	opa185Sender = regexp.MustCompile(`(Reply received on \S+ from user \S+ at ).*?\d\d:\d\d:\d\d`)
 	opa185Proc   = regexp.MustCompile(`\n[^\r\n]*, (PROBE 185: )`)
 	opa185BareLF = regexp.MustCompile(`([^\r\a])\n\r`)

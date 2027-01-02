@@ -39,7 +39,7 @@ func TestShowDeviceFiles(t *testing.T) {
 
 	got := s.Dispatch("SHOW DEVICE/FILES DUA1:")
 
-	want := regexp.MustCompile(`^\nFiles accessed on device GOVAX\$DUA1: on \d{1,2}-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d\n\n` +
+	want := regexp.MustCompile(`^\nFiles accessed on device GOVAX\$DUA1: on [ \d]\d-[A-Z]{3}-\d{4} \d\d:\d\d:\d\d\.\d\d\n\n` +
 		`Process name      PID     File name\n` +
 		` {16}00000000  \[000000\]INDEXF\.SYS;1\n` +
 		`ALICE {11}` + pid + `  \[ALICE\]HELD\.DAT;1\n` +
