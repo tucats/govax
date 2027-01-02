@@ -47,13 +47,13 @@ var analyze analyzeFlags
 // analyzeRecordTypes are the record-type options, each ANALYZE/OBJECT's
 // qualifier of the same name.
 var analyzeRecordTypes = []struct{ name, description string }{
-	{"mhd", "Show the header records"},
-	{"gsd", "Show the global symbol directory records"},
-	{"tir", "Show the text information and relocation records"},
-	{"tbt", "Show the traceback records"},
-	{"dbg", "Show the debugger records"},
-	{"lnk", "Show the link option records"},
-	{"eom", "Show the end of module records"},
+	{"mhd", "Show the header records (/MHD)"},
+	{"gsd", "Show the global symbol directory records (/GSD)"},
+	{"tir", "Show the text information and relocation records (/TIR)"},
+	{"tbt", "Show the traceback records (/TBT)"},
+	{"dbg", "Show the debugger records (/DBG)"},
+	{"lnk", "Show the link option records (/LNK)"},
+	{"eom", "Show the end of module records (/EOM)"},
 }
 
 // analyzeGrammar is the analyze subcommand's own options.
@@ -61,7 +61,7 @@ var analyzeGrammar = func() []cli.Option {
 	opts := []cli.Option{
 		{
 			LongName:    "image",
-			Description: "Analyze image files (ANALYZE/IMAGE) rather than object files",
+			Description: "Analyze image files (/IMAGE)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.image = true
@@ -71,7 +71,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "disk-structure",
-			Description: "Check the ODS-2 volume in a container file, mounted nowhere (ANALYZE/DISK_STRUCTURE)",
+			Description: "Check the ODS-2 volume in a container (/DISK_STRUCTURE)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.diskStructure = true
@@ -81,7 +81,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "list",
-			Description: "With --disk-structure, list the index file's headers after the messages",
+			Description: "With --disk-structure, list the file headers (/LIST)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.list = true
@@ -91,7 +91,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "repair",
-			Description: "With --disk-structure, repair what it finds, as /REPAIR does",
+			Description: "With --disk-structure, repair the errors found (/REPAIR)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.repair = true
@@ -101,7 +101,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "usage",
-			Description: "With --disk-structure, write the disk usage file (/USAGE) to this host file",
+			Description: "With --disk-structure, write a usage file (/USAGE=file)",
 			OptionType:  cli.StringType,
 			Action: func(c *cli.Context) error {
 				analyze.usage, _ = c.String("usage")
@@ -111,7 +111,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "homeblocks",
-			Description: "With --disk-structure, scan for old home blocks; with --repair, erase them (/HOMEBLOCKS)",
+			Description: "With --disk-structure, find old home blocks (/HOMEBLOCKS)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.homeBlocks = true
@@ -121,7 +121,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "read-check",
-			Description: "With --disk-structure, read every file's blocks twice (/READ_CHECK)",
+			Description: "With --disk-structure, read blocks twice (/READ_CHECK)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.readCheck = true
@@ -131,7 +131,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "record-attributes",
-			Description: "With --disk-structure and --repair, clear inconsistent record attributes (/RECORD_ATTRIBUTES)",
+			Description: "With --repair, fix record attributes (/RECORD_ATTRIBUTES)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.recordAttributes = true
@@ -141,7 +141,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "header",
-			Description: "With --image, show only the image header",
+			Description: "With --image, show only the image header (/HEADER)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.header = true
@@ -151,7 +151,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "fixup-section",
-			Description: "With --image, show the fixup section with the header",
+			Description: "With --image, show the fixup section too (/FIXUP_SECTION)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.fixups = true
@@ -161,7 +161,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "output",
-			Description: "Write the report to NAME.ANL (NAME.ANI with --image) beside the first file",
+			Description: "Write the report to a file (/OUTPUT)",
 			OptionType:  cli.BooleanType,
 			Action: func(c *cli.Context) error {
 				analyze.output = true
@@ -171,7 +171,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "output-file",
-			Description: "Write the report to this file",
+			Description: "Write the report to this file (/OUTPUT=file)",
 			OptionType:  cli.StringType,
 			Action: func(c *cli.Context) error {
 				analyze.output = true
@@ -182,7 +182,7 @@ var analyzeGrammar = func() []cli.Option {
 		},
 		{
 			LongName:    "include",
-			Description: "Analyze these modules of an object library (comma-separated; * and % wildcards)",
+			Description: "Analyze these library modules (/INCLUDE=(module,...))",
 			OptionType:  cli.StringType,
 			Action: func(c *cli.Context) error {
 				text, _ := c.String("include")

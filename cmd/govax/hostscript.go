@@ -49,7 +49,7 @@ var hostScriptOptions struct {
 var hostScriptGrammar = []cli.Option{
 	{
 		LongName:             "command",
-		Description:          "The host command to run on a pseudo-terminal, by /bin/sh, for the script to type at",
+		Description:          "Run this host command on a pseudo-terminal for the script",
 		ParameterDescription: "command",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -60,7 +60,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "connection",
-		Description:          "The connection to reach VMS by: a name, looked for in the root's connections directory and govax's library, or a file",
+		Description:          "Connection to reach VMS: a name or a file",
 		ParameterDescription: "name",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -71,7 +71,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "output",
-		Description:          "The capture (default the script's name with the type .out)",
+		Description:          "Capture file (default: the script name with type .out)",
 		ParameterDescription: "file",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -82,7 +82,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "case",
-		Description:          "Run only these cases: ids and ranges, such as R01,R07,P01-P03",
+		Description:          "Run only these cases, such as R01,R07,P01-P03",
 		ParameterDescription: "cases",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -93,7 +93,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "from",
-		Description:          "Run the script's cases from this one on",
+		Description:          "Run the cases from this one on",
 		ParameterDescription: "case",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -104,7 +104,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "rerun",
-		Description:          "Run the cases this earlier capture doesn't record as passed",
+		Description:          "Run the cases that this capture does not record as passed",
 		ParameterDescription: "capture",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -115,7 +115,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:    "check",
-		Description: "Check the script without running it: its syntax, and what may go wrong",
+		Description: "Check the script without running it",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			hostScriptOptions.check = true
@@ -125,7 +125,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:    "expand",
-		Description: "With --check, show every statement the script can run, procedures and loops expanded",
+		Description: "With --check, show every statement, fully expanded",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			hostScriptOptions.expand = true
@@ -135,7 +135,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:    "procedures",
-		Description: "With --check, list the procedures the script can call",
+		Description: "With --check, list the procedures that the script can call",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			hostScriptOptions.procedures = true
@@ -145,7 +145,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:    "library",
-		Description: "With --check, list govax's built-in script library, or show one of its files",
+		Description: "With --check, list or show the built-in script library",
 		OptionType:  cli.BooleanType,
 		Action: func(*cli.Context) error {
 			hostScriptOptions.library = true
@@ -155,7 +155,7 @@ var hostScriptGrammar = []cli.Option{
 	},
 	{
 		LongName:             "target",
-		Description:          "With --check, what IF TARGET tests: GOVAX or VMS (the default)",
+		Description:          "With --check, the IF TARGET value: GOVAX or VMS (default)",
 		ParameterDescription: "target",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {

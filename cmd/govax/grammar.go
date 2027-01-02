@@ -284,20 +284,19 @@ var grammar = []cli.Option{
 	{
 		LongName:    "stats",
 		ShortName:   "s",
-		Description: "Display execution stats when done",
+		Description: "Display execution statistics when done",
 		OptionType:  cli.BooleanType,
 		Action:      setStats,
 	},
 	{
 		LongName:             "cpu-profile",
-		Description:          "Write a Go CPU profile of the whole run to a file (for docs/PERFORMANCE.md)",
+		Description:          "Write a Go CPU profile of the run to this file",
 		ParameterDescription: "file",
 		OptionType:           cli.StringType,
 		Action:               setCPUProfile,
 	},
 	{
 		LongName:    "path",
-		ShortName:   "p",
 		Description: "Search path for file names",
 		OptionType:  cli.StringListType,
 		Action:      setPaths,
@@ -306,7 +305,7 @@ var grammar = []cli.Option{
 		LongName:    "instruction-limit",
 		ShortName:   "i",
 		Aliases:     []string{"instructions"},
-		Description: "Maximum number of instructions a run may execute (exit status 124 when reached)",
+		Description: "Stop after this many instructions (exit status 124)",
 		OptionType:  cli.IntType,
 		Action:      setInstructionLimit,
 	},
@@ -314,63 +313,63 @@ var grammar = []cli.Option{
 		LongName:    "time-limit",
 		ShortName:   "t",
 		Aliases:     []string{"time", "duration"},
-		Description: "Maximum elapsed time a run may take, e.g. 10s (exit status 124 when reached)",
+		Description: "Stop after this much time, such as 10s (exit status 124)",
 		OptionType:  cli.StringType,
 		Action:      setTimeLimit,
 	},
 	{
 		LongName:             "mount",
 		ShortName:            "m",
-		Description:          "Mount a container read-only before running (DEVICE=container; repeatable)",
+		Description:          "Mount DEVICE=file container read-only",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addMount(c, "mount", false) },
 	},
 	{
 		LongName:             "mount-write",
-		Description:          "Mount a container for writing before running (DEVICE=container; repeatable)",
+		Description:          "Mount DEVICE=file container for writing",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addMount(c, "mount-write", true) },
 	},
 	{
 		LongName:             "attach",
-		Description:          "Put a container in a disk drive, or a reel in a tape drive, its volume not mounted (DEVICE=container; repeatable)",
+		Description:          "Attach DEVICE=file container without mounting it",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach", true) },
 	},
 	{
 		LongName:             "attach-nowrite",
-		Description:          "Put a container in a disk drive, or a reel in a tape drive, write-locked, its volume not mounted (DEVICE=container; repeatable)",
+		Description:          "Attach DEVICE=file container write-locked",
 		ParameterDescription: "device=container",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-nowrite", false) },
 	},
 	{
 		LongName:             "attach-create",
-		Description:          "Put a reel in a tape drive, making it blank if the file doesn't exist (DEVICE=file; repeatable)",
+		Description:          "Attach DEVICE=file tape reel, created if missing",
 		ParameterDescription: "device=file",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-create", true) },
 	},
 	{
 		LongName:             "attach-step",
-		Description:          "Put the first reel of a series in a tape drive, the next loaded when one is unloaded (DEVICE=file; repeatable)",
+		Description:          "Attach DEVICE=file tape reel, the first of a series",
 		ParameterDescription: "device=file",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-step", true) },
 	},
 	{
 		LongName:             "attach-step-create",
-		Description:          "The same as --attach-step, each reel made blank if its file doesn't exist (DEVICE=file; repeatable)",
+		Description:          "Same as --attach-step, creating missing reels",
 		ParameterDescription: "device=file",
 		OptionType:           cli.StringType,
 		Action:               func(c *cli.Context) error { return addAttach(c, "attach-step-create", true) },
 	},
 	{
 		LongName:             "vault",
-		Description:          "The vault's directory, from which an automated operator loads reels the VAX asks for; \"none\" for no vault (overrides vax.vault.path)",
+		Description:          "Reel vault directory, or none (overrides vax.vault.path)",
 		ParameterDescription: "path",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -383,7 +382,7 @@ var grammar = []cli.Option{
 	{
 		LongName:             "user",
 		ShortName:            "u",
-		Description:          "The account to log in as (default SYSTEM); with --multiuser, the account logged in at the console at boot",
+		Description:          "Account to log in at the console at startup",
 		ParameterDescription: "name",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -408,7 +407,7 @@ var grammar = []cli.Option{
 	scriptRerunOption,
 	{
 		LongName:             "system-file",
-		Description:          "The system volume's container, or none (default govax-system.dsk in the profile's root)",
+		Description:          "System volume file, or none (default govax-system.dsk)",
 		ParameterDescription: "file",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -419,7 +418,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "system-device",
-		Description:          "The device the system volume is mounted on (default DUA0)",
+		Description:          "Device for the system volume (default DUA0)",
 		ParameterDescription: "device",
 		OptionType:           cli.StringType,
 		Action: func(c *cli.Context) error {
@@ -430,7 +429,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:    "system-refresh",
-		Description: "Bring the system volume's files up to date with this govax's at this start, even if nothing seems to have changed",
+		Description: "Force an update of the system volume files at startup",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			systemOptions.refresh = true
@@ -440,7 +439,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:    "system-initialize",
-		Description: "Make the system volume again from govax's own files, keeping the old one as FILE.old",
+		Description: "Re-create the system volume, keeping the old as FILE.old",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			systemOptions.initialize = true
@@ -477,7 +476,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "fortran",
-		Description:          "Compile FORTRAN source files into object modules (and MACRO-32 source files)",
+		Description:          "Compile FORTRAN source files into object modules",
 		OptionType:           cli.Subcommand,
 		Action:               fortranCmd,
 		ParametersExpected:   -99,
@@ -486,7 +485,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "pli",
-		Description:          "Compile PL/I source files into object modules (and MACRO-32 source files)",
+		Description:          "Compile PL/I source files into object modules",
 		OptionType:           cli.Subcommand,
 		Action:               pliCmd,
 		ParametersExpected:   -99,
@@ -504,7 +503,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "analyze",
-		Description:          "Analyze object files or object library modules, as ANALYZE/OBJECT does",
+		Description:          "Analyze object modules, images, or ODS-2 volumes",
 		OptionType:           cli.Subcommand,
 		Action:               analyzeCmd,
 		ParametersExpected:   -99,
@@ -513,13 +512,13 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:    "tape",
-		Description: "List, check, create, or trim tape images (simh's .tap files)",
+		Description: "Examine, create, and change tape images (simh .tap files)",
 		OptionType:  cli.Subcommand,
 		Value:       tapeGrammar,
 	},
 	{
 		LongName:             "library",
-		Description:          "Create, change, extract from, or list a macro or object library",
+		Description:          "Create, change, list, or extract from a library",
 		OptionType:           cli.Subcommand,
 		Action:               libraryCmd,
 		ParametersExpected:   -99,
@@ -530,7 +529,7 @@ var grammar = []cli.Option{
 	// docs/SCRIPTING.md documents it.
 	{
 		LongName:             "script",
-		Description:          "Run a terminal script against a VMS a connection reaches (simh's VAX, a VAX by telnet, govax)",
+		Description:          "Run a terminal script at a VMS system over a connection",
 		OptionType:           cli.Subcommand,
 		Action:               hostScriptCmd,
 		ParametersExpected:   -99,
@@ -542,7 +541,7 @@ var grammar = []cli.Option{
 	// docs/SCRIPTING.md documents it.
 	{
 		LongName:             "probe",
-		Description:          "Run a probe, a directory with a NAME.probe file and its scripts and files, through a connection to VMS",
+		Description:          "Run the probe in each directory over a connection to VMS",
 		OptionType:           cli.Subcommand,
 		Action:               probeCmd,
 		ParametersExpected:   -99,
@@ -552,7 +551,7 @@ var grammar = []cli.Option{
 	},
 	{
 		LongName:             "run",
-		Description:          "Run a VAX/VMS executable",
+		Description:          "Run a VAX/VMS executable image",
 		OptionType:           cli.Subcommand,
 		Action:               runCmd,
 		ParametersExpected:   -99,
@@ -565,7 +564,7 @@ var grammar = []cli.Option{
 var runGrammar = []cli.Option{
 	{
 		LongName:    "debug",
-		Description: "Run the image under the debugger (RUN/DEBUG)",
+		Description: "Run the image under the debugger (/DEBUG)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			runOpts.debug = true
@@ -575,7 +574,7 @@ var runGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-debug",
-		Description: "Run the image without the debugger, even if it was linked /DEBUG (RUN/NODEBUG)",
+		Description: "Run the image without the debugger (/NODEBUG)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			runOpts.noDebug = true
@@ -589,7 +588,7 @@ var runGrammar = []cli.Option{
 var pliGrammar = []cli.Option{
 	{
 		LongName:    "list",
-		Description: "Write a listing, the source's name with the type LIS (/LIST)",
+		Description: "Write a listing file (/LIST)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.list = true
@@ -599,7 +598,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list-file",
-		Description: "Write a listing to this file (/LIST=)",
+		Description: "Write a listing to this file (/LIST=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.list = true
@@ -610,7 +609,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "show",
-		Description: "What a listing holds (/SHOW=): all, none, [no]source, [no]include, [no]map, [no]terminal, [no]statistics, [no]trace, [no]expansion, [no]dictionary, separated by commas",
+		Description: "Select the listing contents (/SHOW=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.show, _ = c.String("show")
@@ -620,7 +619,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "cross-reference",
-		Description: "End each block's storage map with where its names are mentioned (/CROSS_REFERENCE)",
+		Description: "Add a cross-reference to the listing (/CROSS_REFERENCE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.crossRef = true
@@ -630,7 +629,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "check",
-		Description: "What the compiled code checks (/CHECK=): all, none, [no]bounds, separated by commas",
+		Description: "Generate run-time checks (/CHECK=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.check, _ = c.String("check")
@@ -640,7 +639,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-warnings",
-		Description: "Keep warnings off the terminal (/NOWARNINGS)",
+		Description: "Omit warnings from the terminal output (/NOWARNINGS)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noWarnings = true
@@ -650,7 +649,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "error-limit",
-		Description: "Stop after this many errors and warnings (/ERROR_LIMIT=n; default 100)",
+		Description: "Stop after n errors and warnings (/ERROR_LIMIT=n)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.errorLimit, _ = c.String("error-limit")
@@ -660,7 +659,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "machine-code",
-		Description: "Show the generated code in the listing (/MACHINE_CODE=): after, before, or interspersed",
+		Description: "List the generated code (/MACHINE_CODE=option)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.machineCode, _ = c.String("machine-code")
@@ -670,7 +669,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "debug",
-		Description: "What the debugger gets (/DEBUG=): all, none, [no]symbols, [no]traceback, separated by commas",
+		Description: "Write debugger records (/DEBUG=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.debug, _ = c.String("debug")
@@ -681,7 +680,7 @@ var pliGrammar = []cli.Option{
 	{
 		LongName:    "object",
 		ShortName:   "o",
-		Description: "Object file name (default: the source's, with type .obj)",
+		Description: "Write the object module to this file (/OBJECT=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.object, _ = c.String("object")
@@ -691,7 +690,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-object",
-		Description: "Write no object file (/NOOBJECT); with no --macro, only compile and report",
+		Description: "Write no object file (/NOOBJECT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noObject = true
@@ -701,7 +700,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "macro",
-		Description: "Write the MACRO-32 source file too, of this name (/MACRO=)",
+		Description: "Also write MACRO-32 source to this file (/MACRO=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.macro, _ = c.String("macro")
@@ -711,7 +710,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-macro",
-		Description: "Write no MACRO-32 source file (/NOMACRO, the default)",
+		Description: "Write no MACRO-32 source file, the default (/NOMACRO)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noMacro = true
@@ -721,7 +720,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "variant",
-		Description: "The value the preprocessor's VARIANT() returns (/VARIANT=)",
+		Description: "Set the value that VARIANT() returns (/VARIANT=value)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			pliOpts.variant, _ = c.String("variant")
@@ -731,7 +730,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "g-float",
-		Description: "FLOAT of double precision is G_floating, and past it H_floating (/G_FLOAT)",
+		Description: "Use G_floating for double-precision FLOAT (/G_FLOAT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.gFloat = true
@@ -741,7 +740,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "optimize",
-		Description: "Run the optimizer's passes (/OPTIMIZE)",
+		Description: "Optimize the compiled code, the default (/OPTIMIZE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.optimize = true
@@ -751,7 +750,7 @@ var pliGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-optimize",
-		Description: "Don't run the optimizer's passes (/NOOPTIMIZE)",
+		Description: "Do not optimize the compiled code (/NOOPTIMIZE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			pliOpts.noOptimize = true
@@ -766,7 +765,7 @@ var fortranGrammar = []cli.Option{
 	{
 		LongName:    "macro",
 		ShortName:   "o",
-		Description: "Write the MACRO-32 source file too, of this name (/MACRO=)",
+		Description: "Also write MACRO-32 source to this file (/MACRO=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.macro, _ = c.String("macro")
@@ -776,7 +775,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-macro",
-		Description: "Write no MACRO-32 source file (/NOMACRO, the default but for --debug's symbols)",
+		Description: "Write no MACRO-32 source file (/NOMACRO)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noMacro = true
@@ -786,7 +785,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "extend-source",
-		Description: "Statements in fixed-format lines run to column 132, not 72",
+		Description: "Read fixed-form lines to column 132 (/EXTEND_SOURCE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.extendSource = true
@@ -796,7 +795,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "d-lines",
-		Description: "Compile the debugging lines (a D in column 1) as statements",
+		Description: "Compile lines with D in column 1 (/D_LINES)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.dLines = true
@@ -806,7 +805,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-f77",
-		Description: "FORTRAN-66's reading of what FORTRAN-77 changed: /NOF77",
+		Description: "Use FORTRAN-66 semantics (/NOF77)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noF77 = true
@@ -816,7 +815,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "f90",
-		Description: "Fortran 90's reading where it and VAX FORTRAN differ: /F90 (the default for free form)",
+		Description: "Use Fortran 90 rules where VAX FORTRAN differs (/F90)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.f90 = true
@@ -826,7 +825,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-f90",
-		Description: "VAX FORTRAN's reading where it and Fortran 90 differ: /NOF90 (the default for fixed form)",
+		Description: "Use VAX FORTRAN rules where Fortran 90 differs (/NOF90)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noF90 = true
@@ -836,7 +835,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "source-form",
-		Description: "The source files' form whatever their types say: free or fixed (/SOURCE_FORM)",
+		Description: "Set the source form, free or fixed (/SOURCE_FORM=form)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.sourceForm, _ = c.String("source-form")
@@ -846,7 +845,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "recursive",
-		Description: "Every subprogram may be recursive, as if each said RECURSIVE: /RECURSIVE",
+		Description: "Compile every subprogram as recursive (/RECURSIVE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.recursive = true
@@ -856,7 +855,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-i4",
-		Description: "INTEGER and LOGICAL with no length are 2 bytes, not 4",
+		Description: "Use 2-byte default INTEGER and LOGICAL (/NOI4)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noI4 = true
@@ -866,7 +865,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "g-floating",
-		Description: "REAL*8 is G_floating, not D_floating",
+		Description: "Use G_floating for REAL*8 (/G_FLOATING)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.gFloating = true
@@ -876,7 +875,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "optimize",
-		Description: "Run the optimizer's passes on the compiled code (the default)",
+		Description: "Optimize the compiled code, the default (/OPTIMIZE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.optimize = true
@@ -886,7 +885,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-optimize",
-		Description: "Don't run the optimizer's passes",
+		Description: "Do not optimize the compiled code (/NOOPTIMIZE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noOptimize = true
@@ -896,7 +895,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "align",
-		Description: "Lay out structures and common blocks aligned: all, none, a rule, or class=rule[,class=rule]",
+		Description: "Align structure and common fields (/ALIGN=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.align, _ = c.String("align")
@@ -906,7 +905,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-align",
-		Description: "Lay out structures and common blocks packed (the default)",
+		Description: "Pack structures and common blocks (/NOALIGN)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noAlign = true
@@ -916,7 +915,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list",
-		Description: "Write a listing, the source's name with the type LIS",
+		Description: "Write a listing file (/LIST)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.list = true
@@ -926,7 +925,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list-file",
-		Description: "Write a listing to this file",
+		Description: "Write a listing to this file (/LIST=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.list = true
@@ -937,7 +936,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "cross-reference",
-		Description: "End each unit's listing with where its names and labels are mentioned",
+		Description: "Add a cross-reference to the listing (/CROSS_REFERENCE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.crossRef = true
@@ -947,7 +946,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "show",
-		Description: "What a listing holds: all, none, [no]include, [no]map, separated by commas",
+		Description: "Select the listing contents (/SHOW=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.show, _ = c.String("show")
@@ -957,7 +956,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "check",
-		Description: "What the compiled code looks out for: all, none, [no]bounds, [no]overflow, [no]pointers, [no]underflow, separated by commas",
+		Description: "Generate run-time checks (/CHECK=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.check, _ = c.String("check")
@@ -967,7 +966,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "warnings",
-		Description: "What the compiler says beyond errors: all, none, [no]alignment, [no]declarations, [no]general, [no]unused, separated by commas",
+		Description: "Select the warnings to issue (/WARNINGS=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.warnings, _ = c.String("warnings")
@@ -977,7 +976,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "standard",
-		Description: "Flag what a standard doesn't have: all, none, f77, f90, [no]syntax, [no]source_form, [no]obsolescent, separated by commas",
+		Description: "Flag nonstandard source (/STANDARD=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.standard, _ = c.String("standard")
@@ -987,7 +986,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "debug",
-		Description: "What MACRO is to write for the debugger: all, none, [no]symbols, [no]traceback, separated by commas",
+		Description: "Write debugger records (/DEBUG=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.debug, _ = c.String("debug")
@@ -997,7 +996,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "object",
-		Description: "Write the object file (/OBJECT, the default)",
+		Description: "Write the object file, the default (/OBJECT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.object = true
@@ -1007,7 +1006,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-object",
-		Description: "Write no object file (/NOOBJECT); with no --macro, only compile and report",
+		Description: "Write no object file (/NOOBJECT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			fortran.noObject = true
@@ -1017,7 +1016,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "object-file",
-		Description: "Object file name (default: the source's, with type .obj)",
+		Description: "Write the object module to this file (/OBJECT=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.object = true
@@ -1028,7 +1027,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "module",
-		Description: "The directory module files are written to and looked for in first (default: the current directory)",
+		Description: "Directory for module files (/MODULE=directory)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.module, _ = c.String("module")
@@ -1038,7 +1037,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "module-path",
-		Description: "Directories to look for module files in last, separated by commas",
+		Description: "Module search path (/MODULE_PATH=(directory,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			fortran.modulePath, _ = c.String("module-path")
@@ -1048,7 +1047,7 @@ var fortranGrammar = []cli.Option{
 	},
 	{
 		LongName:    "continuations",
-		Description: "The most continuation lines a statement may have, 0 to 99 (default 19)",
+		Description: "Maximum continuation lines (/CONTINUATIONS=n)",
 		OptionType:  cli.IntType,
 		Action: func(c *cli.Context) error {
 			fortran.continuations, _ = c.Integer("continuations")
@@ -1064,7 +1063,7 @@ var messageGrammar = []cli.Option{
 	{
 		LongName:    "object",
 		ShortName:   "o",
-		Description: "Object file name (default: the first source's, with type .obj)",
+		Description: "Write the object module to this file (/OBJECT=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			messageOpts.object, _ = c.String("object")
@@ -1074,7 +1073,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-object",
-		Description: "Compile and report errors without writing an object file",
+		Description: "Write no object file (/NOOBJECT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			messageOpts.noObject = true
@@ -1084,7 +1083,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list",
-		Description: "Write a listing file (the first source's name, with type .lis)",
+		Description: "Write a listing file (/LIST)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			messageOpts.list = true
@@ -1094,7 +1093,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list-file",
-		Description: "Write a listing file with this name",
+		Description: "Write a listing to this file (/LIST=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			messageOpts.list = true
@@ -1105,7 +1104,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-symbols",
-		Description: "Leave the messages' global symbols out of the object module",
+		Description: "Omit the global symbols from the module (/NOSYMBOLS)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			messageOpts.noSymbols = true
@@ -1115,7 +1114,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-text",
-		Description: "Leave the messages' text out of the object module, which then has the symbols only",
+		Description: "Omit the message text from the module (/NOTEXT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			messageOpts.noText = true
@@ -1125,7 +1124,7 @@ var messageGrammar = []cli.Option{
 	},
 	{
 		LongName:    "file-name",
-		Description: "Make the object module a pointer to this message file, in place of the text",
+		Description: "Write a pointer to this message file (/FILE_NAME=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			messageOpts.fileName, _ = c.String("file-name")
@@ -1140,7 +1139,7 @@ var macroGrammar = []cli.Option{
 	{
 		LongName:    "object",
 		ShortName:   "o",
-		Description: "Object file name (default: the source's, with type .obj)",
+		Description: "Write the object module to this file (/OBJECT=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			macro.object, _ = c.String("object")
@@ -1150,7 +1149,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-object",
-		Description: "Assemble and report errors without writing an object file",
+		Description: "Write no object file (/NOOBJECT)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			macro.noObject = true
@@ -1160,7 +1159,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list",
-		Description: "Write a listing file (the source's name, with type .lis)",
+		Description: "Write a listing file (/LIST)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			macro.list = true
@@ -1170,7 +1169,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "list-file",
-		Description: "Write a listing file with this name",
+		Description: "Write a listing to this file (/LIST=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			macro.list = true
@@ -1181,7 +1180,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "show",
-		Description: "Listing options to turn on, separated by commas (EXPANSIONS, BINARY, ...)",
+		Description: "Turn on listing options (/SHOW=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("show")
@@ -1192,7 +1191,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-show",
-		Description: "Listing options to turn off, separated by commas (CALLS, CONDITIONALS, ...)",
+		Description: "Turn off listing options (/NOSHOW=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("no-show")
@@ -1203,7 +1202,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "cross-reference",
-		Description: "End the listing with a cross reference of symbols and macros",
+		Description: "Add a cross-reference to the listing (/CROSS_REFERENCE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			macro.xref = true
@@ -1213,7 +1212,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "cross-reference-kinds",
-		Description: "What the cross reference lists, separated by commas (SYMBOLS, MACROS, OPCODES, DIRECTIVES, REGISTERS, ALL)",
+		Description: "Limit the cross-reference (/CROSS_REFERENCE=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("cross-reference-kinds")
@@ -1225,7 +1224,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "enable",
-		Description: "Assembler functions to turn on, separated by commas (TRACEBACK, DEBUG, SUPPRESSION, ...)",
+		Description: "Turn on assembler functions (/ENABLE=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("enable")
@@ -1236,7 +1235,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "disable",
-		Description: "Assembler functions to turn off, separated by commas (TRACEBACK, GLOBAL, ...)",
+		Description: "Turn off assembler functions (/DISABLE=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("disable")
@@ -1247,7 +1246,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "debug",
-		Description: "Debugger and traceback records to write, separated by commas (ALL, SYMBOLS, TRACEBACK, NONE)",
+		Description: "Write debugger records (/DEBUG=(option,...))",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			list, _ := c.String("debug")
@@ -1258,7 +1257,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-debug",
-		Description: "Write no debugger or traceback records",
+		Description: "Write no debugger or traceback records (/NODEBUG)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			macro.noDebug = true
@@ -1268,7 +1267,7 @@ var macroGrammar = []cli.Option{
 	},
 	{
 		LongName:    "library",
-		Description: "A macro library to search ahead of STARLET.MLB (repeatable)",
+		Description: "Search this macro library (/LIBRARY=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			name, _ := c.String("library")
@@ -1284,7 +1283,7 @@ var linkGrammar = []cli.Option{
 	{
 		LongName:    "executable",
 		ShortName:   "e",
-		Description: "Image file name (default: the first object's, with type .exe)",
+		Description: "Write the image to this file (/EXECUTABLE=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			link.executable, _ = c.String("executable")
@@ -1294,7 +1293,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-executable",
-		Description: "Link and report errors without writing an image",
+		Description: "Write no image file (/NOEXECUTABLE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.noExecutable = true
@@ -1304,7 +1303,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "shareable",
-		Description: "Link a shareable image (LINK/SHAREABLE), named as --executable says",
+		Description: "Link a shareable image (/SHAREABLE)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.shareable = true
@@ -1314,7 +1313,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "symbol-table",
-		Description: "Write the image's global symbol table to this object file (LINK/SYMBOL_TABLE)",
+		Description: "Write the global symbols to this file (/SYMBOL_TABLE=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			link.symbolTable, _ = c.String("symbol-table")
@@ -1324,7 +1323,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-traceback",
-		Description: "Don't start the image through SYS$IMGSTA",
+		Description: "Link without traceback (/NOTRACEBACK)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.noTraceback = true
@@ -1334,7 +1333,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "debug",
-		Description: "Put the objects' debugger records in the image (LINK/DEBUG)",
+		Description: "Include the debugger records in the image (/DEBUG)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.debug = true
@@ -1344,7 +1343,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-syslib",
-		Description: "Don't search IMAGELIB.OLB and STARLET.OLB",
+		Description: "Do not search the system libraries (/NOSYSLIB)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.noSysLib = true
@@ -1354,7 +1353,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "no-userlibrary",
-		Description: "Don't search the default user libraries LNK$LIBRARY, LNK$LIBRARY_1, ...",
+		Description: "Do not search the LNK$LIBRARY libraries (/NOUSERLIBRARY)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.noUserLib = true
@@ -1364,7 +1363,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "map",
-		Description: "Write a link map (default: the first object's name, with type .map)",
+		Description: "Write a map file (/MAP)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.mapWanted = true
@@ -1374,7 +1373,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "map-file",
-		Description: "Write a link map to this file",
+		Description: "Write a map to this file (/MAP=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			link.mapWanted = true
@@ -1385,7 +1384,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "library",
-		Description: "An object or shareable image library to search (repeatable)",
+		Description: "Search this library (/LIBRARY)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			name, _ := c.String("library")
@@ -1396,7 +1395,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "options",
-		Description: "A LINK options file (repeatable)",
+		Description: "Read this options file (/OPTIONS)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			name, _ := c.String("options")
@@ -1407,7 +1406,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "brief",
-		Description: "Write a brief map: the object modules and the image synopsis",
+		Description: "Write a brief map (/BRIEF)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.mapWanted, link.brief = true, true
@@ -1417,7 +1416,7 @@ var linkGrammar = []cli.Option{
 	},
 	{
 		LongName:    "full",
-		Description: "Write a full map: every section, and what libraries and shareable images contributed",
+		Description: "Write a full map (/FULL)",
 		OptionType:  cli.BooleanType,
 		Action: func(c *cli.Context) error {
 			link.mapWanted, link.full = true, true
@@ -1429,14 +1428,14 @@ var linkGrammar = []cli.Option{
 
 // libraryGrammar is the library subcommand's own options.
 var libraryGrammar = []cli.Option{
-	libraryBool("create", "Create a new library", &library.create),
-	libraryBool("insert", "Insert the input files' modules; a module already there is a warning", &library.insert),
-	libraryBool("replace", "Replace modules with the input files' (the default with input files)", &library.replace),
-	libraryList("delete", "Delete these modules (comma-separated; * and % wildcards)", &library.delete),
-	libraryList("extract", "Extract these modules (comma-separated; * and % wildcards)", &library.extract),
+	libraryBool("create", "Create a new library (/CREATE)", &library.create),
+	libraryBool("insert", "Insert the input modules (/INSERT)", &library.insert),
+	libraryBool("replace", "Replace modules, the default (/REPLACE)", &library.replace),
+	libraryList("delete", "Delete modules (/DELETE=(module,...))", &library.delete),
+	libraryList("extract", "Extract modules (/EXTRACT=(module,...))", &library.extract),
 	{
 		LongName:    "output",
-		Description: "The file for extracted modules (default: the library's name, with type .obj or .mar)",
+		Description: "Write extracted modules here (/OUTPUT=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			library.output, _ = c.String("output")
@@ -1444,10 +1443,10 @@ var libraryGrammar = []cli.Option{
 			return nil
 		},
 	},
-	libraryBool("list", "List the library", &library.list),
+	libraryBool("list", "List the library (/LIST)", &library.list),
 	{
 		LongName:    "list-file",
-		Description: "List the library to this file",
+		Description: "List the library to this file (/LIST=file)",
 		OptionType:  cli.StringType,
 		Action: func(c *cli.Context) error {
 			library.list = true
@@ -1456,15 +1455,15 @@ var libraryGrammar = []cli.Option{
 			return nil
 		},
 	},
-	libraryBool("full", "List each module's ident, insertion time, and symbol count", &library.full),
-	libraryBool("names", "List each object module's global symbols", &library.names),
-	libraryBool("macro", "A macro library (.mlb)", &library.macro),
-	libraryBool("object", "An object library (.olb, the default)", &library.object),
-	libraryBool("share", "A shareable image library (.olb), whose inputs are shareable images", &library.share),
-	libraryBool("text", "A text library (.tlb), whose inputs are text files, a module each", &library.text),
-	libraryBool("no-squeeze", "Keep macros' comments and trailing blanks", &library.noSqueeze),
-	libraryBool("selective-search", "Mark inserted object modules for selective search", &library.selective),
-	libraryBool("log", "Report each module inserted, replaced, or deleted", &library.log),
+	libraryBool("full", "List the details of each module (/FULL)", &library.full),
+	libraryBool("names", "List the global symbols by module (/NAMES)", &library.names),
+	libraryBool("macro", "Macro library (/MACRO)", &library.macro),
+	libraryBool("object", "Object library, the default (/OBJECT)", &library.object),
+	libraryBool("share", "Shareable image library (/SHARE)", &library.share),
+	libraryBool("text", "Text library (/TEXT)", &library.text),
+	libraryBool("no-squeeze", "Keep macro comments and blanks (/NOSQUEEZE)", &library.noSqueeze),
+	libraryBool("selective-search", "Mark modules as selective (/SELECTIVE_SEARCH)", &library.selective),
+	libraryBool("log", "Report each change to the library (/LOG)", &library.log),
 }
 
 // libraryBool is a library subcommand option that sets a flag.

@@ -30,7 +30,7 @@ import (
 // whatever vax.multiuser.web says.
 var webOption = cli.Option{
 	LongName:             "web",
-	Description:          "With --multiuser, let users log in from a web browser at [address:]port (0 for none)",
+	Description:          "With --multiuser, web logins at [address:]port (0: none)",
 	ParameterDescription: "[address:]port",
 	OptionType:           cli.StringType,
 	Action: func(c *cli.Context) error {

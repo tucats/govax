@@ -124,7 +124,7 @@ var multiuser multiuserOptions
 // headlessOption is --headless's entry in the grammar.
 var headlessOption = cli.Option{
 	LongName:    "headless",
-	Description: "With --multiuser, give the console no terminal even when govax is started at one (a system started with nohup has none anyway)",
+	Description: "With --multiuser, run with no console terminal",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.headless = c.Boolean("headless")
@@ -140,7 +140,7 @@ var headlessOption = cli.Option{
 // has no short form: -v is the options library's --version.
 var verboseOption = cli.Option{
 	LongName:    "verbose",
-	Description: "With --web, tell the operator of every request the web listener refuses and of its connections, logins, and their ends",
+	Description: "With --web, report listener events to the operator",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.verbose = c.Boolean("verbose")
@@ -154,7 +154,7 @@ var verboseOption = cli.Option{
 // profile whose vax.multiuser.default is true.
 var multiuserOption = cli.Option{
 	LongName:    "multiuser",
-	Description: "Run a multiuser system, the console the operator's session; --ssh and --web say where users log in",
+	Description: "Run a multiuser system, with logins by --ssh and --web",
 	OptionType:  cli.BooleanType,
 	Action: func(c *cli.Context) error {
 		multiuser.set = c.Boolean("multiuser")
@@ -169,7 +169,7 @@ var multiuserOption = cli.Option{
 // vax.multiuser.ssh says.
 var sshOption = cli.Option{
 	LongName:             "ssh",
-	Description:          "With --multiuser, let users log in by SSH at [address:]port (0 for none)",
+	Description:          "With --multiuser, SSH logins at [address:]port (0: none)",
 	ParameterDescription: "[address:]port",
 	OptionType:           cli.StringType,
 	Action: func(c *cli.Context) error {

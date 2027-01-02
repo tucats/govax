@@ -1170,8 +1170,6 @@ Global options precede the subcommand or command.
 | `--instruction-limit N`, `-i` | Stop a program after it has executed `N` VAX instructions. |
 | `--time-limit D`, `-t` | Stop a run after the elapsed time `D` (`10s`, `2m`, ...). |
 | `--stats`, `-s` | When govax exits, display statistics: instructions executed, the CPU time charged to processes and the null process's time (the rest of the uptime), memory accesses, paging statistics, and Go host memory use. |
-| `--log host` | Log each lock that govax takes on its host files (see [the host log](#which-session-has-a-file-the-host-log)). |
-| `--log-file FILE` | Also write the lines of the host log to `FILE`, in place of anything that it holds. |
 | `--cpu-profile FILE` | Write a Go CPU profile of govax itself. This option is for govax developers; see `docs/PERFORMANCE.md`. |
 | `--version`, `-v` | Show the version. |
 | `--help`, `-h` | Show help. |
@@ -3930,11 +3928,6 @@ single-user govax, which is the process that you type at when you start
 govax without `--multiuser`. There, the command stops and the console
 displays the internal error itself, because the person at that console
 is the one who needs it.
-
-To look into a problem with locks, start govax with `--log host`, which
-also logs each lock that the session takes and releases. `--log-file FILE`
-writes a copy of these lines to a file of your choice, in place of
-anything that the file holds.
 
 From the host shell, `--attach DEV=FILE` and `--attach-nowrite DEV=FILE`
 put containers in drives before anything else happens, with their
